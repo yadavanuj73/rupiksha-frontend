@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -96,6 +97,16 @@ public interface TxnRepository extends JpaRepository<Txn, UUID> {
     @Query("SELECT COUNT(t), COALESCE(SUM(t.amount), 0) FROM Txn t " +
            "WHERE t.serviceType LIKE 'BBPS_%' AND t.createdAt >= :startDate AND t.createdAt <= :endDate")
     java.util.List<Object[]> getBbpsStats(
+            @org.springframework.data.repository.query.Param("startDate") Instant startDate,
+            @org.springframework.data.repository.query.Param("endDate") Instant endDate);
+
+    @Query("SELECT t FROM Txn t JOIN FETCH t.user WHERE t.user.id IN :userIds")
+    List<Txn> findForScopedUsers(@org.springframework.data.repository.query.Param("userIds") Collection<UUID> userIds);
+
+    @Query("SELECT t FROM Txn t JOIN FETCH t.user WHERE t.user.id IN :userIds " +
+           "AND t.createdAt >= :startDate AND t.createdAt <= :endDate")
+    List<Txn> findForScopedUsersBetween(
+            @org.springframework.data.repository.query.Param("userIds") Collection<UUID> userIds,
             @org.springframework.data.repository.query.Param("startDate") Instant startDate,
             @org.springframework.data.repository.query.Param("endDate") Instant endDate);
 }

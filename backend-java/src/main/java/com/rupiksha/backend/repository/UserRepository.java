@@ -89,5 +89,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Page<User> findByIdInAndSearch(@Param("ids") java.util.Collection<UUID> ids, @Param("search") String search, Pageable pageable);
 
     Page<User> findByIdIn(java.util.Collection<UUID> ids, Pageable pageable);
+
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.parentUser LEFT JOIN FETCH u.roles WHERE u.onboardedByEmployeeId IN :employeeIds")
+    List<User> findByOnboardedByEmployeeIdInWithParentAndRoles(@Param("employeeIds") java.util.Collection<UUID> employeeIds);
+
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.parentUser LEFT JOIN FETCH u.roles WHERE u.onboardedByEmployeeId IS NOT NULL")
+    List<User> findAllByOnboardedByEmployeeIdIsNotNullWithParentAndRoles();
 }
 

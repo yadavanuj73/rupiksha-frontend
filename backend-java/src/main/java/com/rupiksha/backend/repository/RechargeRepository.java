@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -58,4 +59,14 @@ public interface RechargeRepository extends JpaRepository<Recharge, UUID> {
             @Param("endDate") Instant endDate,
             @Param("search") String search,
             Sort sort);
+
+    @Query("SELECT r FROM Recharge r JOIN FETCH r.user WHERE r.user.id IN :userIds")
+    List<Recharge> findForScopedUsers(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("SELECT r FROM Recharge r JOIN FETCH r.user WHERE r.user.id IN :userIds " +
+           "AND r.createdAt >= :startDate AND r.createdAt <= :endDate")
+    List<Recharge> findForScopedUsersBetween(
+            @Param("userIds") Collection<UUID> userIds,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
 }

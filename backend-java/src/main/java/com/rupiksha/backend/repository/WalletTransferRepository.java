@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,4 +47,16 @@ public interface WalletTransferRepository extends JpaRepository<WalletTransfer, 
             @Param("endDate") Instant endDate,
             Pageable pageable
     );
+
+    @Query("SELECT wt FROM WalletTransfer wt JOIN FETCH wt.sender JOIN FETCH wt.recipient " +
+           "WHERE (wt.sender.id IN :userIds OR wt.recipient.id IN :userIds)")
+    List<WalletTransfer> findForScopedUsers(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("SELECT wt FROM WalletTransfer wt JOIN FETCH wt.sender JOIN FETCH wt.recipient " +
+           "WHERE (wt.sender.id IN :userIds OR wt.recipient.id IN :userIds) " +
+           "AND wt.createdAt >= :startDate AND wt.createdAt <= :endDate")
+    List<WalletTransfer> findForScopedUsersBetween(
+            @Param("userIds") Collection<UUID> userIds,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
 }

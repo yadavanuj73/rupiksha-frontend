@@ -331,7 +331,10 @@ public class AdminEmployeeService {
         Employee emp = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
         List<Employee> allEmployees = employeeRepository.findAll();
-        List<User> allMemberUsers = userRepository.findAll().stream()
+        Set<UUID> subordinateIds = employeeScopeService.resolveSubordinateEmployeeIds(emp.getId(), allEmployees);
+        Set<UUID> hierarchyIds = new LinkedHashSet<>(subordinateIds);
+        hierarchyIds.add(emp.getId());
+        List<User> allMemberUsers = userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds).stream()
                 .filter(employeeScopeService::isMemberUser)
                 .toList();
 
@@ -350,7 +353,7 @@ public class AdminEmployeeService {
             String toDate
     ) {
         List<Employee> allEmployees = employeeRepository.findAllByOrderByCreatedAtDesc();
-        List<User> allMemberUsers = userRepository.findAll().stream()
+        List<User> allMemberUsers = userRepository.findAllByOnboardedByEmployeeIdIsNotNullWithParentAndRoles().stream()
                 .filter(employeeScopeService::isMemberUser)
                 .toList();
 

@@ -95,10 +95,12 @@ export default function EmployeePortal({ initialEmployee = null }) {
   const [dashboard, setDashboard] = useState(null);
   const [members, setMembers] = useState([]);
   const [memberFilters, setMemberFilters] = useState({ role: 'ALL', status: 'ALL', search: '' });
+  const [debouncedMemberSearch, setDebouncedMemberSearch] = useState('');
   const [selectedMemberDetail, setSelectedMemberDetail] = useState(null);
 
   const [txData, setTxData] = useState({ items: [], totalElements: 0, totalPages: 0, summary: {}, serviceBreakdown: [] });
   const [txFilters, setTxFilters] = useState({ category: 'ALL', status: 'ALL', search: '', page: 0 });
+  const [debouncedTxSearch, setDebouncedTxSearch] = useState('');
   const [selectedTxDetail, setSelectedTxDetail] = useState(null);
 
   const [reports, setReports] = useState(null);
@@ -192,23 +194,30 @@ export default function EmployeePortal({ initialEmployee = null }) {
   const employeeInitials = useMemo(() => getEmployeeInitials(employee), [employee]);
   const designationLabel = useMemo(() => getDesignationLabel(employee), [employee]);
   const territoryText = useMemo(() => getTerritoryLabel(employee), [employee]);
-  const scopeTitleLabel = useMemo(() => {
-    const role = String(employee?.role || '').toUpperCase();
-    if (role === 'STATE_HEADER') return 'State';
-    if (role === 'REGIONAL_HEADER') return 'Zone';
-    return 'Scope';
-  }, [employee?.role]);
+  const employeeId = employee?.id || null;
+  const permissionKey = useMemo(() => Array.from(permissionsSet).sort().join(','), [permissionsSet]);
   const activePageTitle =
     activeTab === 'profile'
       ? 'Profile & Access'
       : navItems.find((n) => n.id === activeTab)?.label || 'Employee Workspace';
 
-  const syncProfileAndCatalogs = useCallback(async () => {
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedMemberSearch(memberFilters.search), 300);
+    return () => clearTimeout(t);
+  }, [memberFilters.search]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedTxSearch(txFilters.search), 300);
+    return () => clearTimeout(t);
+  }, [txFilters.search]);
+
+  const syncProfileAndCatalogs = useCallback(async (force = false) => {
     try {
+      const shouldFetchMe = force || !initialEmployee?.id;
       const [me, zones, cat] = await Promise.all([
-        employeeAuthService.me(),
-        employeePortalService.getZones(),
-        employeePortalService.getPermissionCatalog(),
+        shouldFetchMe ? employeeAuthService.me({ force }) : Promise.resolve(null),
+        employeePortalService.getZones({ force }),
+        employeePortalService.getPermissionCatalog({ force }),
       ]);
       if (me) setEmployee(me);
       if (zones) setZoneCatalog(zones);
@@ -216,50 +225,95 @@ export default function EmployeePortal({ initialEmployee = null }) {
     } catch (err) {
       setBannerError(err?.message || 'Unable to sync employee profile.');
     }
-  }, []);
+  }, [initialEmployee?.id]);
 
   useEffect(() => {
-    syncProfileAndCatalogs();
+    if (initialEmployee?.id) {
+      setEmployee((prev) => {
+        if (
+          prev &&
+          prev.id === initialEmployee.id &&
+          prev.fullName === initialEmployee.fullName &&
+          prev.employeeCode === initialEmployee.employeeCode &&
+          prev.role === initialEmployee.role &&
+          prev.territoryLabel === initialEmployee.territoryLabel &&
+          JSON.stringify(prev.permissions || []) === JSON.stringify(initialEmployee.permissions || [])
+        ) {
+          return prev;
+        }
+        return initialEmployee;
+      });
+    }
+  }, [initialEmployee]);
+
+  useEffect(() => {
+    syncProfileAndCatalogs(false);
   }, [syncProfileAndCatalogs]);
 
-  const loadActiveTabData = useCallback(async () => {
-    if (!employee) return;
+  const loadActiveTabData = useCallback(async (forceRefresh = false, signal = undefined) => {
+    if (!employeeId) return;
     setBannerError('');
     setLoadingTab(true);
     try {
+      const opts = { force: forceRefresh, signal };
       if (activeTab === 'dashboard' && canViewDashboard) {
-        const res = await employeePortalService.getDashboard({ fromDate, toDate });
+        const res = await employeePortalService.getDashboard({ fromDate, toDate }, opts);
         setDashboard(res);
-        if (res?.employee) setEmployee(res.employee);
+        if (res?.employee) {
+          setEmployee((prev) => {
+            if (
+              prev &&
+              prev.id === res.employee.id &&
+              prev.fullName === res.employee.fullName &&
+              prev.employeeCode === res.employee.employeeCode &&
+              prev.role === res.employee.role &&
+              prev.territoryLabel === res.employee.territoryLabel &&
+              JSON.stringify(prev.permissions || []) === JSON.stringify(res.employee.permissions || [])
+            ) {
+              return prev;
+            }
+            return res.employee;
+          });
+        }
       } else if (activeTab === 'members' && canViewMembers) {
-        const res = await employeePortalService.listMembers(memberFilters);
+        const res = await employeePortalService.listMembers(
+          { role: memberFilters.role, status: memberFilters.status, search: debouncedMemberSearch },
+          opts
+        );
         setMembers(Array.isArray(res) ? res : []);
       } else if (activeTab === 'transactions' && canViewTransactions) {
-        const res = await employeePortalService.listTransactions({
-          category: txFilters.category,
-          status: txFilters.status === 'ALL' ? '' : txFilters.status,
-          search: txFilters.search,
-          fromDate,
-          toDate,
-          page: txFilters.page,
-          size: 20,
-        });
+        const res = await employeePortalService.listTransactions(
+          {
+            category: txFilters.category,
+            status: txFilters.status === 'ALL' ? '' : txFilters.status,
+            search: debouncedTxSearch,
+            fromDate,
+            toDate,
+            page: txFilters.page,
+            size: 20,
+          },
+          opts
+        );
         setTxData(res || { items: [], totalElements: 0, totalPages: 0, summary: {}, serviceBreakdown: [] });
       } else if (activeTab === 'reports' && canViewReports) {
-        const res = await employeePortalService.getReports({ category: reportCategory, fromDate, toDate });
+        const res = await employeePortalService.getReports({ category: reportCategory, fromDate, toDate }, opts);
         setReports(res);
       } else if (activeTab === 'hierarchy' && canViewHierarchy) {
-        const res = await employeePortalService.listHierarchyEmployees({ fromDate, toDate });
+        const res = await employeePortalService.listHierarchyEmployees({ fromDate, toDate }, opts);
         setSubordinates(Array.isArray(res) ? res : []);
       }
     } catch (err) {
+      if (err?.name === 'AbortError') return;
       setBannerError(err?.message || 'Failed to load section data.');
     } finally {
-      setLoadingTab(false);
+      if (!signal?.aborted) {
+        setLoadingTab(false);
+      }
     }
   }, [
     activeTab,
-    employee,
+    employeeId,
+    permissionKey,
     canViewDashboard,
     canViewMembers,
     canViewTransactions,
@@ -267,15 +321,23 @@ export default function EmployeePortal({ initialEmployee = null }) {
     canViewHierarchy,
     fromDate,
     toDate,
-    memberFilters,
-    txFilters,
+    memberFilters.role,
+    memberFilters.status,
+    debouncedMemberSearch,
+    txFilters.category,
+    txFilters.status,
+    txFilters.page,
+    debouncedTxSearch,
     reportCategory,
   ]);
 
   useEffect(() => {
-    if (activeTab !== 'onboard' && activeTab !== 'profile') {
-      loadActiveTabData();
+    if (activeTab === 'onboard' || activeTab === 'profile') {
+      return undefined;
     }
+    const controller = new AbortController();
+    loadActiveTabData(false, controller.signal);
+    return () => controller.abort();
   }, [activeTab, loadActiveTabData]);
 
   const handleOpenMemberDetail = async (memberId) => {
@@ -503,7 +565,7 @@ export default function EmployeePortal({ initialEmployee = null }) {
       {/* Main Content */}
       <div
         className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ${
-          isSidebarLocked ? 'lg:ml-[218px]' : 'lg:ml-[56px]'
+          isSidebarExpanded ? 'lg:ml-[218px]' : 'lg:ml-[56px]'
         }`}
       >
         {/* Topbar */}
@@ -550,8 +612,8 @@ export default function EmployeePortal({ initialEmployee = null }) {
               <button
                 type="button"
                 onClick={() => {
-                  syncProfileAndCatalogs();
-                  loadActiveTabData();
+                  syncProfileAndCatalogs(true);
+                  loadActiveTabData(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer shrink-0"
               >
@@ -587,7 +649,7 @@ export default function EmployeePortal({ initialEmployee = null }) {
                         className="absolute right-0 mt-2.5 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden"
                       >
                         {/* Employee Identity, Designation & Scope */}
-                        <div className="px-4 py-3.5 bg-slate-50/80 border-b border-slate-200">
+                        <div className="px-4 py-3.5 bg-slate-50/80 border-b border-slate-200 text-center">
                           <div className="text-sm font-extrabold text-slate-900 break-words">
                             {employee?.fullName || 'Employee'}
                           </div>
@@ -595,24 +657,14 @@ export default function EmployeePortal({ initialEmployee = null }) {
                             {employee?.employeeCode || '—'}
                           </div>
 
-                          <div className="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-1.5">
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
-                                Designation
-                              </span>
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 font-bold text-[11px] uppercase tracking-wide">
-                                {designationLabel}
-                              </span>
-                            </div>
-                            <div className="flex items-start justify-between gap-2 text-xs">
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 shrink-0 pt-0.5">
-                                {scopeTitleLabel}
-                              </span>
-                              <span className="inline-flex items-start justify-end gap-1 font-semibold text-slate-800 text-right break-words min-w-0">
-                                <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
-                                <span className="break-words">{territoryText}</span>
-                              </span>
-                            </div>
+                          <div className="mt-2.5 pt-2.5 border-t border-slate-200/80 flex items-center justify-center flex-wrap gap-2">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 font-bold text-[11px] uppercase tracking-wide whitespace-nowrap">
+                              {designationLabel}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-800 break-words">
+                              <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                              <span>{territoryText}</span>
+                            </span>
                           </div>
                         </div>
 
@@ -863,7 +915,7 @@ export default function EmployeePortal({ initialEmployee = null }) {
               employee={employee}
               permissionsSet={permissionsSet}
               zoneCatalog={zoneCatalog}
-              onOnboardSuccess={() => syncProfileAndCatalogs()}
+              onOnboardSuccess={() => syncProfileAndCatalogs(true)}
             />
           )}
 

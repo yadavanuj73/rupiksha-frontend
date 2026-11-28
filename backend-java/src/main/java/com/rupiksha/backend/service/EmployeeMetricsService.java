@@ -71,10 +71,19 @@ public class EmployeeMetricsService {
 
         List<EmployeeDtos.ScopedTransactionItem> collected = new ArrayList<>();
         Set<UUID> bbpsLinkedTxnIds = new HashSet<>();
+        Set<UUID> userIds = scopedUsers.keySet();
+        boolean hasDateRange = startInstant != null || endInstant != null;
+        Instant effStart = startInstant != null ? startInstant : Instant.EPOCH;
+        Instant effEnd = endInstant != null ? endInstant : Instant.parse("2100-01-01T00:00:00Z");
+        LocalDateTime effStartLdt = LocalDateTime.ofInstant(effStart, ZoneId.systemDefault());
+        LocalDateTime effEndLdt = LocalDateTime.ofInstant(effEnd, ZoneId.systemDefault());
 
         // 1. AEPS
         if (("ALL".equals(reqCat) || CAT_AEPS.equals(reqCat)) && (allowAll || allowedCategories.contains(CAT_AEPS))) {
-            for (AepsTransactionEngine t : aepsRepository.findAll()) {
+            List<AepsTransactionEngine> aepsList = hasDateRange
+                    ? aepsRepository.findForScopedUsersBetween(userIds, effStartLdt, effEndLdt)
+                    : aepsRepository.findForScopedUsers(userIds);
+            for (AepsTransactionEngine t : aepsList) {
                 if (t.getUserId() == null || !scopedUsers.containsKey(t.getUserId())) continue;
                 Instant created = toInstant(t.getInitiatedAt());
                 if (!withinDateRange(created, startInstant, endInstant)) continue;
@@ -97,7 +106,11 @@ public class EmployeeMetricsService {
 
         // 2. PAYOUT
         if (("ALL".equals(reqCat) || CAT_PAYOUT.equals(reqCat)) && (allowAll || allowedCategories.contains(CAT_PAYOUT))) {
-            for (PayoutTransaction p : payoutRepository.findAll()) {
+            List<String> userIdStrings = userIds.stream().map(UUID::toString).toList();
+            List<PayoutTransaction> payoutList = hasDateRange
+                    ? payoutRepository.findForScopedUsersBetween(userIdStrings, effStartLdt, effEndLdt)
+                    : payoutRepository.findForScopedUsers(userIdStrings);
+            for (PayoutTransaction p : payoutList) {
                 UUID uId = tryParseUuid(p.getUserId());
                 if (uId == null || !scopedUsers.containsKey(uId)) continue;
                 Instant created = toInstant(p.getCreatedAt());
@@ -120,7 +133,10 @@ public class EmployeeMetricsService {
 
         // 3. RECHARGE
         if (("ALL".equals(reqCat) || CAT_RECHARGE.equals(reqCat)) && (allowAll || allowedCategories.contains(CAT_RECHARGE))) {
-            for (Recharge r : rechargeRepository.findAll()) {
+            List<Recharge> rechargeList = hasDateRange
+                    ? rechargeRepository.findForScopedUsersBetween(userIds, effStart, effEnd)
+                    : rechargeRepository.findForScopedUsers(userIds);
+            for (Recharge r : rechargeList) {
                 User u = r.getUser();
                 if (u == null || !scopedUsers.containsKey(u.getId())) continue;
                 Instant created = r.getCreatedAt();
@@ -141,34 +157,47 @@ public class EmployeeMetricsService {
         }
 
         // 4. BBPS
-        List<BbpsTransaction> allBbps = bbpsRepository.findAll();
-        for (BbpsTransaction b : allBbps) {
-            if (b.getTxn() != null && b.getTxn().getId() != null) {
-                bbpsLinkedTxnIds.add(b.getTxn().getId());
+        boolean fetchBbps = ("ALL".equals(reqCat) || CAT_BBPS.equals(reqCat))
+                && (allowAll || allowedCategories.contains(CAT_BBPS));
+        if (fetchBbps) {
+            List<BbpsTransaction> allBbps = hasDateRange
+                    ? bbpsRepository.findForScopedUsersBetween(userIds, effStart, effEnd)
+                    : bbpsRepository.findForScopedUsers(userIds);
+            for (BbpsTransaction b : allBbps) {
+                if (b.getTxn() != null && b.getTxn().getId() != null) {
+                    bbpsLinkedTxnIds.add(b.getTxn().getId());
+                }
+                User u = b.getUser();
+                if (u == null || !scopedUsers.containsKey(u.getId())) continue;
+                Instant created = b.getCreatedAt();
+                if (!withinDateRange(created, startInstant, endInstant)) continue;
+                collected.add(buildItem(
+                        b.getMerchantRefNo(),
+                        b.getProviderTxnId() != null ? b.getProviderTxnId() : b.getRequestId(),
+                        b.getCategory() != null ? b.getCategory() : "BBPS",
+                        CAT_BBPS,
+                        b.getAmount(),
+                        normalizeStatus(b.getStatus()),
+                        scopedUsers.get(u.getId()),
+                        b.getMobileNumber(),
+                        b.getBillerName(),
+                        created
+                ));
             }
-            if (!("ALL".equals(reqCat) || CAT_BBPS.equals(reqCat))) continue;
-            if (!(allowAll || allowedCategories.contains(CAT_BBPS))) continue;
-            User u = b.getUser();
-            if (u == null || !scopedUsers.containsKey(u.getId())) continue;
-            Instant created = b.getCreatedAt();
-            if (!withinDateRange(created, startInstant, endInstant)) continue;
-            collected.add(buildItem(
-                    b.getMerchantRefNo(),
-                    b.getProviderTxnId() != null ? b.getProviderTxnId() : b.getRequestId(),
-                    b.getCategory() != null ? b.getCategory() : "BBPS",
-                    CAT_BBPS,
-                    b.getAmount(),
-                    normalizeStatus(b.getStatus()),
-                    scopedUsers.get(u.getId()),
-                    b.getMobileNumber(),
-                    b.getBillerName(),
-                    created
-            ));
+            if (hasDateRange) {
+                List<UUID> linkedIds = bbpsRepository.findLinkedTxnIdsForUsers(userIds);
+                if (linkedIds != null) {
+                    bbpsLinkedTxnIds.addAll(linkedIds);
+                }
+            }
         }
 
         // 5. WALLET
         if (("ALL".equals(reqCat) || CAT_WALLET.equals(reqCat)) && (allowAll || allowedCategories.contains(CAT_WALLET))) {
-            for (WalletTransfer wt : walletTransferRepository.findAll()) {
+            List<WalletTransfer> wtList = hasDateRange
+                    ? walletTransferRepository.findForScopedUsersBetween(userIds, effStart, effEnd)
+                    : walletTransferRepository.findForScopedUsers(userIds);
+            for (WalletTransfer wt : wtList) {
                 UUID senderId = wt.getSender() != null ? wt.getSender().getId() : null;
                 UUID recipientId = wt.getRecipient() != null ? wt.getRecipient().getId() : null;
                 User actingUser = null;
@@ -203,7 +232,10 @@ public class EmployeeMetricsService {
         }
 
         // 6. GENERIC TXN TABLE (avoid double counting BBPS rows linked via txn_id)
-        for (Txn t : txnRepository.findAll()) {
+        List<Txn> txnList = hasDateRange
+                ? txnRepository.findForScopedUsersBetween(userIds, effStart, effEnd)
+                : txnRepository.findForScopedUsers(userIds);
+        for (Txn t : txnList) {
             if (t.getId() != null && bbpsLinkedTxnIds.contains(t.getId())) continue;
             User u = t.getUser();
             if (u == null || !scopedUsers.containsKey(u.getId())) continue;

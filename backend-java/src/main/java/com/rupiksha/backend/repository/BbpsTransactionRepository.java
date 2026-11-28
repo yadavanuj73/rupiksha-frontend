@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -68,4 +70,17 @@ public interface BbpsTransactionRepository extends JpaRepository<BbpsTransaction
     java.util.List<Object[]> getAggregatedStatsNonFailed(
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate);
+
+    @Query("SELECT b FROM BbpsTransaction b JOIN FETCH b.user LEFT JOIN FETCH b.txn WHERE b.user.id IN :userIds")
+    List<BbpsTransaction> findForScopedUsers(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("SELECT b FROM BbpsTransaction b JOIN FETCH b.user LEFT JOIN FETCH b.txn WHERE b.user.id IN :userIds " +
+           "AND b.createdAt >= :startDate AND b.createdAt <= :endDate")
+    List<BbpsTransaction> findForScopedUsersBetween(
+            @Param("userIds") Collection<UUID> userIds,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
+
+    @Query("SELECT b.txn.id FROM BbpsTransaction b WHERE b.user.id IN :userIds AND b.txn IS NOT NULL")
+    List<UUID> findLinkedTxnIdsForUsers(@Param("userIds") Collection<UUID> userIds);
 }

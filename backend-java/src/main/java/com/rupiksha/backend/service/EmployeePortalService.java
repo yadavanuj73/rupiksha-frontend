@@ -596,18 +596,35 @@ public class EmployeePortalService {
             return List.of();
         }
 
-        List<User> allMemberUsers = userRepository.findAll().stream()
-                .filter(employeeScopeService::isMemberUser)
-                .toList();
+        List<User> allMemberUsers = List.of();
+        Map<UUID, List<EmployeeScope>> subScopesMap = Map.of();
+        if (canViewPerf) {
+            Set<UUID> hierarchyIds = new LinkedHashSet<>(directAndIndirectSubordinates);
+            allMemberUsers = userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds).stream()
+                    .filter(employeeScopeService::isMemberUser)
+                    .toList();
+            subScopesMap = employeeScopeRepository.findByEmployeeIdIn(directAndIndirectSubordinates).stream()
+                    .collect(Collectors.groupingBy(s -> s.getEmployee().getId()));
+        }
         Instant start = EmployeeMetricsService.parseFromInstant(fromDate);
         Instant end = EmployeeMetricsService.parseToInstant(toDate);
 
         Map<UUID, Employee> empMap = allEmployees.stream().collect(Collectors.toMap(Employee::getId, e -> e));
+        final List<User> finalMemberUsers = allMemberUsers;
+        final Map<UUID, List<EmployeeScope>> finalSubScopesMap = subScopesMap;
 
         return directAndIndirectSubordinates.stream()
                 .map(empMap::get)
                 .filter(Objects::nonNull)
-                .map(sub -> buildSubordinatePerformanceItem(sub, allEmployees, allMemberUsers, start, end, canViewPerf))
+                .map(sub -> buildSubordinatePerformanceItem(
+                        sub,
+                        allEmployees,
+                        finalMemberUsers,
+                        finalSubScopesMap.getOrDefault(sub.getId(), List.of()),
+                        start,
+                        end,
+                        canViewPerf
+                ))
                 .toList();
     }
 
@@ -615,6 +632,7 @@ public class EmployeePortalService {
             Employee sub,
             List<Employee> allEmployees,
             List<User> allMemberUsers,
+            List<EmployeeScope> subScopes,
             Instant start,
             Instant end,
             boolean includePerformanceMetrics
@@ -632,7 +650,6 @@ public class EmployeePortalService {
             );
         }
 
-        List<EmployeeScope> subScopes = employeeScopeRepository.findByEmployeeId(sub.getId());
         Set<UUID> nestedSubIds = employeeScopeService.resolveSubordinateEmployeeIds(sub.getId(), allEmployees);
 
         long directUsers = 0, directR = 0, directD = 0, directSD = 0;
@@ -682,8 +699,10 @@ public class EmployeePortalService {
     }
 
     private Map<UUID, User> resolveScopedUsersMap(Employee emp, List<EmployeeScope> scopes, Set<UUID> subordinateIds) {
+        Set<UUID> hierarchyIds = new LinkedHashSet<>(subordinateIds);
+        hierarchyIds.add(emp.getId());
         Map<UUID, User> result = new LinkedHashMap<>();
-        for (User u : userRepository.findAll()) {
+        for (User u : userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds)) {
             if (employeeScopeService.isUserInHierarchyAndScope(u, emp, scopes, subordinateIds)) {
                 result.put(u.getId(), u);
             }

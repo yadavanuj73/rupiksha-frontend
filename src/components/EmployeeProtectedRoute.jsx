@@ -6,8 +6,17 @@ const ALLOWED_EMPLOYEE_ROLES = new Set(['NATIONAL_HEADER', 'STATE_HEADER', 'REGI
 
 export default function EmployeeProtectedRoute({ children }) {
   const location = useLocation();
-  const [checking, setChecking] = useState(true);
   const [employee, setEmployee] = useState(() => employeeAuthService.getSessionUser());
+  const [checking, setChecking] = useState(() => {
+    const token = employeeAuthService.getToken();
+    if (!token) return false;
+    const cached = employeeAuthService.getSessionUser();
+    const hasValidCache =
+      cached &&
+      cached.status === 'ACTIVE' &&
+      ALLOWED_EMPLOYEE_ROLES.has(String(cached.role || '').toUpperCase());
+    return !hasValidCache;
+  });
 
   useEffect(() => {
     let active = true;
@@ -40,7 +49,7 @@ export default function EmployeeProtectedRoute({ children }) {
     return () => {
       active = false;
     };
-  }, [location.pathname]);
+  }, []);
 
   if (checking) {
     return (

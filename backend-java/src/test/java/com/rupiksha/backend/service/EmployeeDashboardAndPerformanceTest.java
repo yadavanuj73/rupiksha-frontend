@@ -94,7 +94,7 @@ class EmployeeDashboardAndPerformanceTest {
         when(employeeRepository.findById(emp.getId())).thenReturn(Optional.of(emp));
         when(employeeRepository.findAll()).thenReturn(List.of(emp));
         when(employeeScopeRepository.findByEmployeeId(emp.getId())).thenReturn(List.of());
-        when(userRepository.findAll()).thenReturn(List.of());
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenReturn(List.of());
 
         EmployeeDtos.EmployeePerformanceItem perf = adminEmployeeService.getEmployeePerformance(emp.getId(), null, null);
         assertEquals(0, perf.directUsersOnboarded());
@@ -174,17 +174,17 @@ class EmployeeDashboardAndPerformanceTest {
         bbps.setAmount(new BigDecimal("250.00"));
         bbps.setStatus("SUCCESS");
 
-        when(aepsRepository.findAll()).thenReturn(List.of(aepsSuccess, aepsOutScope));
-        when(payoutRepository.findAll()).thenReturn(List.of(payoutPending));
-        when(rechargeRepository.findAll()).thenReturn(List.of());
-        when(bbpsRepository.findAll()).thenReturn(List.of(bbps));
-        when(walletTransferRepository.findAll()).thenReturn(List.of());
-        when(txnRepository.findAll()).thenReturn(List.of(bbpsTxn));
+        when(aepsRepository.findForScopedUsers(any())).thenReturn(List.of(aepsSuccess));
+        when(payoutRepository.findForScopedUsers(any())).thenReturn(List.of(payoutPending));
+        when(rechargeRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(bbpsRepository.findForScopedUsers(any())).thenReturn(List.of(bbps));
+        when(walletTransferRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(txnRepository.findForScopedUsers(any())).thenReturn(List.of(bbpsTxn));
 
         when(employeeRepository.findById(emp.getId())).thenReturn(Optional.of(emp));
         when(employeeRepository.findAll()).thenReturn(List.of(emp));
         when(employeeScopeRepository.findByEmployeeId(emp.getId())).thenReturn(List.of(scope));
-        when(userRepository.findAll()).thenReturn(List.of(inScopeUser, outScopeUser));
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenReturn(List.of(inScopeUser));
 
         EmployeeDtos.EmployeePerformanceItem perf = adminEmployeeService.getEmployeePerformance(emp.getId(), null, null);
         assertEquals(1, perf.directUsersOnboarded());
@@ -250,12 +250,12 @@ class EmployeeDashboardAndPerformanceTest {
         wt.setStatus("SUCCESS");
         wt.setRemarks("Partner transfer");
 
-        when(aepsRepository.findAll()).thenReturn(List.of());
-        when(payoutRepository.findAll()).thenReturn(List.of());
-        when(rechargeRepository.findAll()).thenReturn(List.of());
-        when(bbpsRepository.findAll()).thenReturn(List.of());
-        when(walletTransferRepository.findAll()).thenReturn(List.of(wt));
-        when(txnRepository.findAll()).thenReturn(List.of());
+        when(aepsRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(payoutRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(rechargeRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(bbpsRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(walletTransferRepository.findForScopedUsers(any())).thenReturn(List.of(wt));
+        when(txnRepository.findForScopedUsers(any())).thenReturn(List.of());
 
         EmployeeMetricsService.MetricsResult res = metricsService.computeMetrics(
                 Map.of(senderInScope.getId(), senderInScope), null, null, null, "ALL", null, null
@@ -298,13 +298,13 @@ class EmployeeDashboardAndPerformanceTest {
         when(employeeRepository.findById(freshZonal.getId())).thenReturn(Optional.of(freshZonal));
         when(employeeRepository.findAll()).thenReturn(List.of(freshZonal));
         when(employeeScopeRepository.findByEmployeeId(freshZonal.getId())).thenReturn(List.of(northZone));
-        when(userRepository.findAll()).thenReturn(List.of(legacyNorthUser));
-        when(aepsRepository.findAll()).thenReturn(List.of(oldTxn));
-        when(payoutRepository.findAll()).thenReturn(List.of());
-        when(rechargeRepository.findAll()).thenReturn(List.of());
-        when(bbpsRepository.findAll()).thenReturn(List.of());
-        when(walletTransferRepository.findAll()).thenReturn(List.of());
-        when(txnRepository.findAll()).thenReturn(List.of());
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenReturn(List.of());
+        when(aepsRepository.findForScopedUsers(any())).thenReturn(List.of(oldTxn));
+        when(payoutRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(rechargeRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(bbpsRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(walletTransferRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(txnRepository.findForScopedUsers(any())).thenReturn(List.of());
 
         EmployeeDtos.EmployeePerformanceItem perf = adminEmployeeService.getEmployeePerformance(freshZonal.getId(), null, null);
         assertEquals(0, perf.directUsersOnboarded());

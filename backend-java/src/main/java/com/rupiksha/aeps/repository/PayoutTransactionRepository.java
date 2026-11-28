@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 import jakarta.persistence.LockModeType;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -168,4 +169,14 @@ public interface PayoutTransactionRepository extends JpaRepository<PayoutTransac
             @Param("search") String search,
             @Param("matchingUserIds") List<String> matchingUserIds,
             Sort sort);
+
+    @Query("SELECT t FROM PayoutTransaction t WHERE t.userId IN :userIds")
+    List<PayoutTransaction> findForScopedUsers(@Param("userIds") Collection<String> userIds);
+
+    @Query("SELECT t FROM PayoutTransaction t WHERE t.userId IN :userIds " +
+           "AND t.createdAt >= :startDate AND t.createdAt <= :endDate")
+    List<PayoutTransaction> findForScopedUsersBetween(
+            @Param("userIds") Collection<String> userIds,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
 }

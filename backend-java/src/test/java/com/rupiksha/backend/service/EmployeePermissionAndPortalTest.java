@@ -158,7 +158,7 @@ class EmployeePermissionAndPortalTest {
         biharDist.setOnboardedByEmployeeId(stateHead.getId());
         biharDist.setRoles(Set.of(distributorRole));
 
-        when(userRepository.findAll()).thenReturn(List.of(biharRet, unownedBiharRet, mhRet, biharDist));
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenReturn(List.of(biharRet, mhRet, biharDist));
         when(userRepository.findById(mhRet.getId())).thenReturn(Optional.of(mhRet));
         when(userRepository.findById(unownedBiharRet.getId())).thenReturn(Optional.of(unownedBiharRet));
         when(userRepository.findById(biharRet.getId())).thenReturn(Optional.of(biharRet));

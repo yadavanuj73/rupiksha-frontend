@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -142,6 +143,16 @@ public interface AepsTransactionEngineRepository extends JpaRepository<AepsTrans
             Sort sort);
     @Query("SELECT t FROM AepsTransactionEngine t WHERE UPPER(t.serviceType) = 'MINI_STATEMENT' AND UPPER(t.status) = 'SUCCESS'")
     List<AepsTransactionEngine> findSuccessfulMiniStatements();
+
+    @Query("SELECT t FROM AepsTransactionEngine t WHERE t.userId IN :userIds")
+    List<AepsTransactionEngine> findForScopedUsers(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("SELECT t FROM AepsTransactionEngine t WHERE t.userId IN :userIds " +
+           "AND t.initiatedAt >= :startDate AND t.initiatedAt <= :endDate")
+    List<AepsTransactionEngine> findForScopedUsersBetween(
+            @Param("userIds") Collection<UUID> userIds,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
 }
 
 

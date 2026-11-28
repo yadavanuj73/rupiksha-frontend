@@ -42,6 +42,53 @@ const extractError = (res, body) => {
 
 let refreshPromise = null;
 
+// Client-side concurrency shaper, GET in-flight deduplication, and short TTL response cache
+const MAX_CONCURRENT_REQUESTS = 4;
+let activeRequestCount = 0;
+const requestQueue = [];
+const inFlightGets = new Map();
+const responseCache = new Map();
+
+const STATIC_CATALOG_TTL_MS = 10 * 60 * 1000; // 10 minutes for zones & permission catalog
+const TAB_DATA_TTL_MS = 15 * 1000; // 15 seconds for tab switches
+
+function runWithConcurrencyLimit(fn) {
+  if (activeRequestCount < MAX_CONCURRENT_REQUESTS) {
+    activeRequestCount++;
+    return Promise.resolve()
+      .then(fn)
+      .finally(() => {
+        activeRequestCount--;
+        const next = requestQueue.shift();
+        if (next) next();
+      });
+  }
+  return new Promise((resolve, reject) => {
+    requestQueue.push(() => {
+      activeRequestCount++;
+      Promise.resolve()
+        .then(fn)
+        .then(resolve, reject)
+        .finally(() => {
+          activeRequestCount--;
+          const next = requestQueue.shift();
+          if (next) next();
+        });
+    });
+  });
+}
+
+export function clearEmployeeApiCache(prefix = null) {
+  if (!prefix) {
+    responseCache.clear();
+    inFlightGets.clear();
+    return;
+  }
+  for (const key of responseCache.keys()) {
+    if (key.startsWith(prefix)) responseCache.delete(key);
+  }
+}
+
 async function tryRefreshEmployeeSession() {
   const refreshToken = localStorage.getItem(EMP_REFRESH_KEY);
   if (!refreshToken) return null;
@@ -69,37 +116,72 @@ async function tryRefreshEmployeeSession() {
 }
 
 export async function employeeFetch(endpoint, options = {}, allowRetry = true) {
-  const token = localStorage.getItem(EMP_TOKEN_KEY);
-  const res = await fetch(`${BACKEND_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  const method = String(options.method || 'GET').toUpperCase();
+  const cacheTtlMs = Number(options.cacheTtlMs || 0);
+  const forceRefresh = Boolean(options.force);
+  const signal = options.signal;
+  const isCacheableGet = method === 'GET';
 
-  if (res.status === 401 && !endpoint.startsWith('/employee/auth/login') && !endpoint.startsWith('/employee/auth/refresh')) {
-    if (allowRetry && localStorage.getItem(EMP_REFRESH_KEY)) {
-      try {
-        await tryRefreshEmployeeSession();
-        return employeeFetch(endpoint, options, false);
-      } catch {
+  if (isCacheableGet && !forceRefresh && cacheTtlMs > 0) {
+    const cached = responseCache.get(endpoint);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+  }
+
+  if (method === 'GET' && !forceRefresh && !signal && inFlightGets.has(endpoint)) {
+    return inFlightGets.get(endpoint);
+  }
+
+  const execute = () =>
+    runWithConcurrencyLimit(async () => {
+      const token = localStorage.getItem(EMP_TOKEN_KEY);
+      const { cacheTtlMs: _ttl, force: _force, ...fetchOptions } = options;
+      const res = await fetch(`${BACKEND_URL}${endpoint}`, {
+        ...fetchOptions,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(fetchOptions.headers || {}),
+        },
+      });
+
+      if (res.status === 401 && !endpoint.startsWith('/employee/auth/login') && !endpoint.startsWith('/employee/auth/refresh')) {
+        if (allowRetry && localStorage.getItem(EMP_REFRESH_KEY)) {
+          try {
+            await tryRefreshEmployeeSession();
+            return employeeFetch(endpoint, options, false);
+          } catch {
+            employeeAuthService.clearSession();
+            if (typeof window !== 'undefined') window.location.href = '/employee-login';
+            throw new Error('Your session expired. Please sign in again.');
+          }
+        }
         employeeAuthService.clearSession();
         if (typeof window !== 'undefined') window.location.href = '/employee-login';
-        throw new Error('Your session expired. Please sign in again.');
+        throw new Error('Authentication required');
       }
-    }
-    employeeAuthService.clearSession();
-    if (typeof window !== 'undefined') window.location.href = '/employee-login';
-    throw new Error('Authentication required');
+
+      const body = await parseResponse(res);
+      if (!res.ok) {
+        throw extractError(res, body);
+      }
+
+      if (method === 'GET' && cacheTtlMs > 0) {
+        responseCache.set(endpoint, { data: body, expiresAt: Date.now() + cacheTtlMs });
+      }
+      return body;
+    });
+
+  if (method === 'GET' && !signal) {
+    const promise = execute().finally(() => {
+      inFlightGets.delete(endpoint);
+    });
+    inFlightGets.set(endpoint, promise);
+    return promise;
   }
 
-  const body = await parseResponse(res);
-  if (!res.ok) {
-    throw extractError(res, body);
-  }
-  return body;
+  return execute();
 }
 
 export const employeeAuthService = {
@@ -116,8 +198,10 @@ export const employeeAuthService = {
     localStorage.removeItem(EMP_TOKEN_KEY);
     localStorage.removeItem(EMP_REFRESH_KEY);
     localStorage.removeItem(EMP_USER_KEY);
+    clearEmployeeApiCache();
   },
   login: async (identifier, password) => {
+    clearEmployeeApiCache();
     const res = await fetch(`${BACKEND_URL}/employee/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -132,8 +216,11 @@ export const employeeAuthService = {
     if (body.employee) localStorage.setItem(EMP_USER_KEY, JSON.stringify(body.employee));
     return body;
   },
-  me: async () => {
-    const profile = await employeeFetch('/employee/auth/me');
+  me: async (opts = {}) => {
+    const profile = await employeeFetch('/employee/auth/me', {
+      cacheTtlMs: 5000,
+      force: Boolean(opts?.force),
+    });
     if (profile && profile.id) {
       localStorage.setItem(EMP_USER_KEY, JSON.stringify(profile));
     }
@@ -160,22 +247,60 @@ export const employeeAuthService = {
 };
 
 export const employeePortalService = {
-  getZones: () => employeeFetch('/employee/zones'),
-  getPermissionCatalog: () => employeeFetch('/employee/permissions/catalog'),
-  getDashboard: (params = {}) => employeeFetch(`/employee/dashboard${buildQuery(params)}`),
-  listMembers: (params = {}) => employeeFetch(`/employee/members${buildQuery(params)}`),
-  getMemberDetail: (memberId) => employeeFetch(`/employee/members/${encodeURIComponent(memberId)}`),
-  getCandidateParents: (role) => employeeFetch(`/employee/members/candidate-parents${buildQuery({ role })}`),
-  onboardMember: (payload) =>
-    employeeFetch('/employee/members/onboard', {
+  getZones: (opts = {}) =>
+    employeeFetch('/employee/zones', { cacheTtlMs: STATIC_CATALOG_TTL_MS, force: Boolean(opts?.force) }),
+  getPermissionCatalog: (opts = {}) =>
+    employeeFetch('/employee/permissions/catalog', { cacheTtlMs: STATIC_CATALOG_TTL_MS, force: Boolean(opts?.force) }),
+  getDashboard: (params = {}, opts = {}) =>
+    employeeFetch(`/employee/dashboard${buildQuery(params)}`, {
+      cacheTtlMs: TAB_DATA_TTL_MS,
+      force: Boolean(opts?.force),
+      signal: opts?.signal,
+    }),
+  listMembers: (params = {}, opts = {}) =>
+    employeeFetch(`/employee/members${buildQuery(params)}`, {
+      cacheTtlMs: TAB_DATA_TTL_MS,
+      force: Boolean(opts?.force),
+      signal: opts?.signal,
+    }),
+  getMemberDetail: (memberId) =>
+    employeeFetch(`/employee/members/${encodeURIComponent(memberId)}`, { cacheTtlMs: TAB_DATA_TTL_MS }),
+  getCandidateParents: (role, opts = {}) =>
+    employeeFetch(`/employee/members/candidate-parents${buildQuery({ role })}`, {
+      cacheTtlMs: TAB_DATA_TTL_MS,
+      force: Boolean(opts?.force),
+    }),
+  onboardMember: async (payload) => {
+    const res = await employeeFetch('/employee/members/onboard', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+    clearEmployeeApiCache('/employee/dashboard');
+    clearEmployeeApiCache('/employee/members');
+    clearEmployeeApiCache('/employee/hierarchy');
+    return res;
+  },
+  listTransactions: (params = {}, opts = {}) =>
+    employeeFetch(`/employee/transactions${buildQuery(params)}`, {
+      cacheTtlMs: TAB_DATA_TTL_MS,
+      force: Boolean(opts?.force),
+      signal: opts?.signal,
     }),
-  listTransactions: (params = {}) => employeeFetch(`/employee/transactions${buildQuery(params)}`),
-  getTransactionDetail: (txnId) => employeeFetch(`/employee/transactions/${encodeURIComponent(txnId)}`),
+  getTransactionDetail: (txnId) =>
+    employeeFetch(`/employee/transactions/${encodeURIComponent(txnId)}`, { cacheTtlMs: TAB_DATA_TTL_MS }),
   exportTransactions: (params = {}) => employeeFetch(`/employee/transactions/export${buildQuery(params)}`),
-  getReports: (params = {}) => employeeFetch(`/employee/reports${buildQuery(params)}`),
-  listHierarchyEmployees: (params = {}) => employeeFetch(`/employee/hierarchy/employees${buildQuery(params)}`),
+  getReports: (params = {}, opts = {}) =>
+    employeeFetch(`/employee/reports${buildQuery(params)}`, {
+      cacheTtlMs: TAB_DATA_TTL_MS,
+      force: Boolean(opts?.force),
+      signal: opts?.signal,
+    }),
+  listHierarchyEmployees: (params = {}, opts = {}) =>
+    employeeFetch(`/employee/hierarchy/employees${buildQuery(params)}`, {
+      cacheTtlMs: TAB_DATA_TTL_MS,
+      force: Boolean(opts?.force),
+      signal: opts?.signal,
+    }),
 };
 
 export const adminEmployeeService = {
