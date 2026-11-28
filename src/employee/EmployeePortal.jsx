@@ -3,14 +3,44 @@ import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, UserPlus, ArrowLeftRight, BarChart3,
   Network, ShieldCheck, LogOut, Menu, X, RefreshCcw, Search,
-  Download, Eye, MapPin, CheckCircle2, XCircle, Clock, AlertTriangle, Lock
+  Download, Eye, MapPin, CheckCircle2, XCircle, Clock, AlertTriangle, Lock, Unlock
 } from 'lucide-react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area
 } from 'recharts';
+import { AnimatePresence, motion } from 'framer-motion';
 import * as XLSX from 'xlsx';
 import { employeeAuthService, employeePortalService } from '../services/employeeApiService';
 import EmployeeOnboardTab from './EmployeeOnboardTab';
+import mainLogo from '../assets/logo rupiksha transprent.png';
+
+const getEmployeeInitials = (emp) => {
+  const name = String(emp?.fullName || emp?.username || '').trim();
+  if (!name) return 'EM';
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return parts[0].slice(0, 2).toUpperCase();
+};
+
+const getDesignationLabel = (emp) => {
+  if (emp?.roleDisplayName) return emp.roleDisplayName;
+  const role = String(emp?.role || '').toUpperCase();
+  if (role === 'NATIONAL_HEADER') return 'National Head';
+  if (role === 'STATE_HEADER') return 'State Head';
+  if (role === 'REGIONAL_HEADER') return 'Zonal Head';
+  return 'Employee';
+};
+
+const getTerritoryLabel = (emp) => {
+  if (emp?.territoryLabel) return emp.territoryLabel;
+  const scopes = Array.isArray(emp?.scopes) ? emp.scopes : [];
+  const labels = scopes
+    .map((s) => s.cityOrDistrict || s.stateName || s.zoneName)
+    .filter(Boolean);
+  return labels.length ? Array.from(new Set(labels)).join(', ') : 'Assigned Scope';
+};
 
 const formatCurrency = (val) => {
   const num = Number(val || 0);
@@ -43,6 +73,18 @@ export default function EmployeePortal({ initialEmployee = null }) {
   const navigate = useNavigate();
   const [employee, setEmployee] = useState(initialEmployee || employeeAuthService.getSessionUser());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [isSidebarLocked, setIsSidebarLocked] = useState(() => {
+    try {
+      return localStorage.getItem('rupiksha_employee_sidebar_locked') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isSidebarHovered, setIsSidebarHovered] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [zoneCatalog, setZoneCatalog] = useState({ zoneToStates: {}, allStates: [] });
   const [permCatalog, setPermCatalog] = useState([]);
 
@@ -95,17 +137,71 @@ export default function EmployeePortal({ initialEmployee = null }) {
     if (canViewTransactions) items.push({ id: 'transactions', label: 'Transactions', icon: ArrowLeftRight });
     if (canViewReports) items.push({ id: 'reports', label: 'Reports', icon: BarChart3 });
     if (canViewHierarchy) items.push({ id: 'hierarchy', label: 'Team Hierarchy', icon: Network });
-    items.push({ id: 'profile', label: 'Profile & Access', icon: ShieldCheck });
     return items;
   }, [canViewDashboard, canViewMembers, canOnboard, canViewTransactions, canViewReports, canViewHierarchy]);
 
   const [activeTab, setActiveTab] = useState(() => (canViewDashboard ? 'dashboard' : navItems[0]?.id || 'profile'));
 
   useEffect(() => {
-    if (!navItems.some((item) => item.id === activeTab)) {
+    const validIds = new Set([...navItems.map((item) => item.id), 'profile']);
+    if (!validIds.has(activeTab)) {
       setActiveTab(navItems[0]?.id || 'profile');
     }
   }, [navItems, activeTab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const syncViewport = () => {
+      const matches = mq.matches;
+      setIsDesktop(matches);
+      if (!matches) {
+        setIsSidebarHovered(false);
+      } else {
+        setMobileNavOpen(false);
+      }
+    };
+    syncViewport();
+    mq.addEventListener('change', syncViewport);
+    return () => mq.removeEventListener('change', syncViewport);
+  }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [profileMenuOpen]);
+
+  const toggleSidebarLock = (e) => {
+    e.stopPropagation();
+    setIsSidebarLocked((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('rupiksha_employee_sidebar_locked', String(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  };
+
+  const isSidebarExpanded = isDesktop ? isSidebarLocked || isSidebarHovered : true;
+  const employeeInitials = useMemo(() => getEmployeeInitials(employee), [employee]);
+  const designationLabel = useMemo(() => getDesignationLabel(employee), [employee]);
+  const territoryText = useMemo(() => getTerritoryLabel(employee), [employee]);
+  const scopeTitleLabel = useMemo(() => {
+    const role = String(employee?.role || '').toUpperCase();
+    if (role === 'STATE_HEADER') return 'State';
+    if (role === 'REGIONAL_HEADER') return 'Zone';
+    return 'Scope';
+  }, [employee?.role]);
+  const activePageTitle =
+    activeTab === 'profile'
+      ? 'Profile & Access'
+      : navItems.find((n) => n.id === activeTab)?.label || 'Employee Workspace';
 
   const syncProfileAndCatalogs = useCallback(async () => {
     try {
@@ -265,135 +361,303 @@ export default function EmployeePortal({ initialEmployee = null }) {
   }, [permissionsSet]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-['Inter',sans-serif]">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 flex font-['Inter',sans-serif]">
       {/* Mobile Sidebar Overlay */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={() => setMobileNavOpen(false)} />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-68 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ${
-          mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
-        <div className="px-5 py-5 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm">
-              RK
-            </div>
-            <div>
-              <div className="font-extrabold text-slate-900 text-base leading-tight">Rupiksha</div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-                {employee?.roleDisplayName || 'Employee Portal'}
-              </div>
-            </div>
-          </div>
-          <button
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             onClick={() => setMobileNavOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
-            aria-label="Close menu"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm lg:hidden"
+          />
+        )}
+      </AnimatePresence>
 
-        <div className="px-4 py-4 border-b border-slate-100 bg-slate-50/70">
-          <div className="text-sm font-bold text-slate-900 truncate">{employee?.fullName}</div>
-          <div className="text-xs text-slate-600 font-mono mt-0.5">{employee?.employeeCode}</div>
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 max-w-full truncate">
-            <MapPin className="w-3 h-3 text-indigo-600 shrink-0" />
-            <span className="truncate">{employee?.territoryLabel || 'Assigned Scope'}</span>
-          </div>
-        </div>
-
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
+      {/* Hidable & Lockable Sidebar — Retailer Panel Reference Styling */}
+      <motion.aside
+        onMouseEnter={() => isDesktop && setIsSidebarHovered(true)}
+        onMouseLeave={() => isDesktop && setIsSidebarHovered(false)}
+        initial={false}
+        animate={{
+          width: isDesktop ? (isSidebarExpanded ? 218 : 56) : 218,
+          x: isDesktop ? 0 : (mobileNavOpen ? 0 : -230),
+        }}
+        transition={{ type: 'spring', stiffness: 400, damping: 35 }}
+        className={`fixed top-0 left-0 flex-shrink-0 border-r border-slate-300 flex flex-col h-dvh font-['Inter',sans-serif] z-50 transition-colors duration-300 bg-slate-50 shadow-md ${
+          isDesktop && !isSidebarLocked && isSidebarHovered ? 'shadow-2xl ring-1 ring-black/5' : ''
+        } ${!isDesktop && !mobileNavOpen ? 'pointer-events-none' : ''}`}
+      >
+        {/* Logo Header & Lock Control */}
+        <div
+          className={`shrink-0 border-b border-slate-200 transition-all duration-300 ${
+            isSidebarExpanded ? 'px-3 py-3' : 'px-2 py-2.5'
+          }`}
+        >
+          {isSidebarExpanded ? (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="flex items-start justify-between w-full gap-2"
+            >
+              <div className="flex-1 flex justify-center items-center py-1">
+                <img
+                  src={mainLogo}
+                  alt="Rupiksha"
+                  className="h-16 w-auto object-contain max-w-[135px]"
+                />
+              </div>
+              {isDesktop ? (
+                <button
+                  type="button"
+                  onClick={toggleSidebarLock}
+                  className={`p-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 shrink-0 ${
+                    isSidebarLocked
+                      ? 'bg-slate-900 text-white hover:bg-slate-800'
+                      : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                  }`}
+                  title={isSidebarLocked ? 'Sidebar locked open. Click to enable auto-slide.' : 'Sidebar slideable. Click to lock open.'}
+                  aria-label={isSidebarLocked ? 'Unlock sidebar' : 'Lock sidebar'}
+                >
+                  {isSidebarLocked ? <Lock size={13} /> : <Unlock size={13} />}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="p-1.5 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition cursor-pointer shrink-0"
+                  aria-label="Close menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </motion.div>
+          ) : (
+            <div className="w-full flex flex-col items-center gap-2">
+              <img
+                src={mainLogo}
+                alt="R"
+                className="w-7 h-7 object-contain rounded"
+              />
               <button
-                key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setMobileNavOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
-                  active
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
+                type="button"
+                onClick={toggleSidebarLock}
+                className="p-1.5 rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition cursor-pointer"
+                title="Click to lock sidebar open"
+                aria-label="Lock sidebar"
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
+                <Unlock size={13} />
               </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-3 border-t border-slate-200">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-800 text-sm font-bold transition cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            Sign Out
-          </button>
+            </div>
+          )}
         </div>
-      </aside>
+
+        {/* Navigation List */}
+        <nav className="flex-1 overflow-y-auto py-1.5 scrollbar-none">
+          <div className="flex flex-col">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <div key={item.id} className="px-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMobileNavOpen(false);
+                    }}
+                    title={!isSidebarExpanded ? item.label : undefined}
+                    className={`w-full flex items-center ${
+                      isSidebarExpanded ? 'justify-start gap-2.5 px-2.5' : 'justify-center px-0'
+                    } py-2 my-1 cursor-pointer group transition-all duration-200 rounded-xl relative border ${
+                      active
+                        ? 'bg-slate-950 text-white border-slate-900 shadow-sm'
+                        : 'border-transparent text-slate-950 hover:bg-gradient-to-r hover:from-blue-50/90 hover:via-indigo-50/80 hover:to-purple-50/80 hover:text-indigo-950 hover:border-indigo-100/80 hover:shadow-xs'
+                    }`}
+                  >
+                    <div
+                      className={`shrink-0 transition-all duration-200 ${
+                        active ? 'text-white' : 'text-slate-950 group-hover:text-blue-600'
+                      } group-hover:scale-105`}
+                    >
+                      <Icon size={19} strokeWidth={active ? 2.5 : 2.2} />
+                    </div>
+                    {isSidebarExpanded && (
+                      <span
+                        className={`font-black text-[13px] tracking-tight truncate flex-1 text-left ${
+                          active ? 'text-white' : 'text-slate-950 group-hover:text-indigo-950'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </nav>
+      </motion.aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div
+        className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ${
+          isSidebarLocked ? 'lg:ml-[218px]' : 'lg:ml-[56px]'
+        }`}
+      >
         {/* Topbar */}
-        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
+              type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 shrink-0 cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-extrabold text-slate-900">
-                {navItems.find((n) => n.id === activeTab)?.label || 'Employee Workspace'}
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-slate-900 truncate">
+                {activePageTitle}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">
                 Server-verified read-only operations &amp; permitted onboarding
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
-              aria-label="From date"
-            />
-            <span className="text-xs text-slate-400">to</span>
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
-              aria-label="To date"
-            />
-            <button
-              onClick={() => {
-                syncProfileAndCatalogs();
-                loadActiveTabData();
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
-            >
-              <RefreshCcw className={`w-3.5 h-3.5 ${loadingTab ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
+          <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto min-w-0">
+            <div className="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="min-w-0 flex-1 sm:flex-none px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
+                aria-label="From date"
+              />
+              <span className="text-xs text-slate-400 shrink-0">to</span>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="min-w-0 flex-1 sm:flex-none px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
+                aria-label="To date"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  syncProfileAndCatalogs();
+                  loadActiveTabData();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer shrink-0"
+              >
+                <RefreshCcw className={`w-3.5 h-3.5 ${loadingTab ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+
+              {/* Employee Initials Avatar & Profile Dropdown */}
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((v) => !v)}
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center font-extrabold text-xs sm:text-sm shadow-sm ring-2 ring-indigo-100 transition cursor-pointer select-none"
+                  aria-label="Employee menu"
+                  aria-expanded={profileMenuOpen}
+                  title={employee?.fullName || 'Employee Profile'}
+                >
+                  {employeeInitials}
+                </button>
+
+                <AnimatePresence>
+                  {profileMenuOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setProfileMenuOpen(false)}
+                      />
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 mt-2.5 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden"
+                      >
+                        {/* Employee Identity, Designation & Scope */}
+                        <div className="px-4 py-3.5 bg-slate-50/80 border-b border-slate-200">
+                          <div className="text-sm font-extrabold text-slate-900 break-words">
+                            {employee?.fullName || 'Employee'}
+                          </div>
+                          <div className="text-xs font-mono font-semibold text-slate-600 mt-0.5">
+                            {employee?.employeeCode || '—'}
+                          </div>
+
+                          <div className="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 shrink-0">
+                                Designation
+                              </span>
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 font-bold text-[11px] uppercase tracking-wide">
+                                {designationLabel}
+                              </span>
+                            </div>
+                            <div className="flex items-start justify-between gap-2 text-xs">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 shrink-0 pt-0.5">
+                                {scopeTitleLabel}
+                              </span>
+                              <span className="inline-flex items-start justify-end gap-1 font-semibold text-slate-800 text-right break-words min-w-0">
+                                <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
+                                <span className="break-words">{territoryText}</span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Actions: Profile & Access + Sign Out */}
+                        <div className="p-2 space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveTab('profile');
+                              setProfileMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                              activeTab === 'profile'
+                                ? 'bg-indigo-50 text-indigo-700'
+                                : 'text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+                            <span>Profile &amp; Access</span>
+                          </button>
+
+                          <div className="pt-1 mt-1 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfileMenuOpen(false);
+                                handleLogout();
+                              }}
+                              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                            >
+                              <LogOut className="w-4 h-4 shrink-0" />
+                              <span>Sign Out</span>
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 p-3 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
           {bannerError && (
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -429,10 +693,10 @@ export default function EmployeePortal({ initialEmployee = null }) {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-0 overflow-hidden">
                   <h3 className="text-sm font-extrabold text-slate-900 mb-4">Service-Wise Volume &amp; Counts</h3>
                   {dashboard?.serviceBreakdown?.length > 0 ? (
-                    <div className="h-64">
+                    <div className="h-64 min-w-0">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={dashboard.serviceBreakdown}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
@@ -449,10 +713,10 @@ export default function EmployeePortal({ initialEmployee = null }) {
                   )}
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-0 overflow-hidden">
                   <h3 className="text-sm font-extrabold text-slate-900 mb-4">Date-Wise Performance Trend</h3>
                   {dashboard?.dailyTrend?.length > 0 ? (
-                    <div className="h-64">
+                    <div className="h-64 min-w-0">
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={dashboard.dailyTrend}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
@@ -504,21 +768,21 @@ export default function EmployeePortal({ initialEmployee = null }) {
                     Showing only member roles authorized by your permission matrix in {employee?.territoryLabel || 'your scope'}.
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <div className="relative">
+                <div className="flex flex-wrap gap-2 w-full md:w-auto">
+                  <div className="relative w-full sm:w-56 min-w-0">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={memberFilters.search}
                       onChange={(e) => setMemberFilters((p) => ({ ...p, search: e.target.value }))}
                       placeholder="Search name, code, mobile..."
-                      className="pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
                     />
                   </div>
                   <select
                     value={memberFilters.role}
                     onChange={(e) => setMemberFilters((p) => ({ ...p, role: e.target.value }))}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+                    className="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
                   >
                     <option value="ALL">All Permitted Roles</option>
                     {permissionsSet.has('VIEW_RETAILERS') && <option value="RETAILER">Retailers</option>}
@@ -606,30 +870,30 @@ export default function EmployeePortal({ initialEmployee = null }) {
           {/* TRANSACTIONS */}
           {activeTab === 'transactions' && canViewTransactions && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KpiCard label="Filtered Count" value={txData?.summary?.totalTransactions ?? 0} />
                 <KpiCard label="Successful" value={txData?.summary?.successTransactions ?? 0} />
                 <KpiCard label="Pending" value={txData?.summary?.pendingTransactions ?? 0} />
                 <KpiCard label="Total Volume" value={formatCurrency(txData?.summary?.totalVolume ?? 0)} />
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-2">
-                    <div className="relative">
+                  <div className="flex flex-wrap gap-2 w-full lg:w-auto">
+                    <div className="relative w-full sm:w-56 min-w-0">
                       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={txFilters.search}
                         onChange={(e) => setTxFilters((p) => ({ ...p, search: e.target.value, page: 0 }))}
                         placeholder="Search ID, ref, partner..."
-                        className="pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
                       />
                     </div>
                     <select
                       value={txFilters.category}
                       onChange={(e) => setTxFilters((p) => ({ ...p, category: e.target.value, page: 0 }))}
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+                      className="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
                     >
                       {permittedTxnCategories.map((c) => (
                         <option key={c.value} value={c.value}>
@@ -640,7 +904,7 @@ export default function EmployeePortal({ initialEmployee = null }) {
                     <select
                       value={txFilters.status}
                       onChange={(e) => setTxFilters((p) => ({ ...p, status: e.target.value, page: 0 }))}
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+                      className="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
                     >
                       <option value="ALL">All Statuses</option>
                       <option value="SUCCESS">Success</option>
@@ -886,16 +1150,16 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
       {/* Member Detail Modal (Read-Only) */}
       {selectedMemberDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-lg font-extrabold text-slate-900">{selectedMemberDetail.summary.fullName}</h3>
-                <p className="text-xs font-mono text-slate-600">
+              <div className="min-w-0">
+                <h3 className="text-lg font-extrabold text-slate-900 break-words">{selectedMemberDetail.summary.fullName}</h3>
+                <p className="text-xs font-mono text-slate-600 break-words">
                   {selectedMemberDetail.summary.partyCode} · {selectedMemberDetail.summary.role} (Read-Only View)
                 </p>
               </div>
-              <button onClick={() => setSelectedMemberDetail(null)} className="p-1.5 rounded-lg hover:bg-slate-100">
+              <button onClick={() => setSelectedMemberDetail(null)} className="p-1.5 rounded-lg hover:bg-slate-100 shrink-0 cursor-pointer">
                 <X className="w-5 h-5 text-slate-600" />
               </button>
             </div>
@@ -917,11 +1181,11 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
       {/* Transaction Detail Modal (Read-Only) */}
       {selectedTxDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-base font-extrabold text-slate-900">Transaction Details</h3>
-              <button onClick={() => setSelectedTxDetail(null)} className="p-1.5 rounded-lg hover:bg-slate-100">
+              <button onClick={() => setSelectedTxDetail(null)} className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
                 <X className="w-5 h-5 text-slate-600" />
               </button>
             </div>
@@ -945,10 +1209,10 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
 function KpiCard({ label, value, sub }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-4">
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 min-w-0">
       <div className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</div>
-      <div className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5 break-all">{value}</div>
-      {sub && <div className="text-xs text-slate-600 mt-1">{sub}</div>}
+      <div className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5 break-words">{value}</div>
+      {sub && <div className="text-xs text-slate-600 mt-1 break-words">{sub}</div>}
     </div>
   );
 }
