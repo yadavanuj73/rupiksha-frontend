@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -72,4 +73,16 @@ public interface FingpayUpiCashTransactionRepository extends JpaRepository<Fingp
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM FingpayUpiCashTransaction t WHERE t.user.id = :userId AND t.internalStatus = 'SUCCESS' AND t.createdAt >= :startOfDay")
     BigDecimal sumTodaySuccessfulVolume(@Param("userId") UUID userId, @Param("startOfDay") Instant startOfDay);
+
+    @Query("SELECT u FROM FingpayUpiCashTransaction u JOIN FETCH u.user LEFT JOIN FETCH u.txn WHERE u.user.id IN :userIds")
+    List<FingpayUpiCashTransaction> findForScopedUsers(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("SELECT u FROM FingpayUpiCashTransaction u JOIN FETCH u.user LEFT JOIN FETCH u.txn WHERE u.user.id IN :userIds AND u.createdAt >= :startDate AND u.createdAt <= :endDate")
+    List<FingpayUpiCashTransaction> findForScopedUsersBetween(
+            @Param("userIds") Collection<UUID> userIds,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
+
+    @Query("SELECT u.txn.id FROM FingpayUpiCashTransaction u WHERE u.user.id IN :userIds AND u.txn IS NOT NULL")
+    List<UUID> findLinkedTxnIdsForUsers(@Param("userIds") Collection<UUID> userIds);
 }

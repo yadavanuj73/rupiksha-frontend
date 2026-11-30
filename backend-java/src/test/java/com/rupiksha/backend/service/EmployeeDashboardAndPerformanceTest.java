@@ -314,4 +314,160 @@ class EmployeeDashboardAndPerformanceTest {
         assertTrue(perf.serviceBreakdown().isEmpty());
         assertTrue(perf.dailyPerformance().isEmpty());
     }
+
+    @Test
+    void computesDistributorStyleServiceCardsWithRealCommissionsChargesAndZeroDoubleCounting() {
+        FingpayCmsTransactionRepository cmsRepository = mock(FingpayCmsTransactionRepository.class);
+        FingpayUpiCashTransactionRepository upiCashRepository = mock(FingpayUpiCashTransactionRepository.class);
+        CommissionTransactionRepository commissionRepository = mock(CommissionTransactionRepository.class);
+
+        EmployeeMetricsService fullMetricsService = new EmployeeMetricsService(
+                aepsRepository, payoutRepository, rechargeRepository, bbpsRepository,
+                walletTransferRepository, txnRepository, cmsRepository, upiCashRepository, commissionRepository
+        );
+
+        Role retRole = new Role(); retRole.setName(RoleName.RETAILER);
+        User inScope = new User();
+        inScope.setId(UUID.randomUUID());
+        inScope.setUsername("ret.patna.live");
+        inScope.setFullName("Patna Live Store");
+        inScope.setStateName("Bihar");
+        inScope.setRoles(Set.of(retRole));
+
+        java.time.ZoneId ist = java.time.ZoneId.of("Asia/Kolkata");
+        Instant todayIstInstant = java.time.LocalDate.now(ist).atTime(11, 30).atZone(ist).toInstant();
+        LocalDateTime todayLocal = LocalDateTime.ofInstant(todayIstInstant, java.time.ZoneId.systemDefault());
+
+        // 1. AEPS
+        AepsTransactionEngine aeps = AepsTransactionEngine.builder()
+                .transactionId("AEPS-LIVE-1").referenceNumber("REF-A1").serviceType("CASH_WITHDRAWAL")
+                .provider("FINGPAY").merchantId("M1").userId(inScope.getId())
+                .amount(new BigDecimal("2000.00")).status("SUCCESS").workflowState("DONE")
+                .initiatedAt(todayLocal).lastUpdated(todayLocal).build();
+
+        // 2. Payout with real DB chargeAmount / totalChargedAmount
+        PayoutTransaction payout = PayoutTransaction.builder()
+                .orderId("PO-LIVE-1").userId(inScope.getId().toString())
+                .amount(new BigDecimal("1000.00"))
+                .chargeAmount(new BigDecimal("10.00"))
+                .totalChargedAmount(new BigDecimal("11.80"))
+                .status("SUCCESS").refundStatus("NONE")
+                .beneficiaryName("Vendor").accountNumber("1234567890").ifsc("SBIN0000001")
+                .transferMode("IMPS").createdAt(todayLocal).build();
+
+        // 3. CMS + linked Txn (must NOT double count)
+        Txn cmsLinkedTxn = new Txn();
+        cmsLinkedTxn.setId(UUID.randomUUID());
+        cmsLinkedTxn.setUser(inScope);
+        cmsLinkedTxn.setServiceType("CMS");
+        cmsLinkedTxn.setAmount(new BigDecimal("500.00"));
+        cmsLinkedTxn.setStatus(TransactionStatus.SUCCESS);
+        cmsLinkedTxn.setCreatedAt(todayIstInstant);
+
+        FingpayCmsTransaction cms = new FingpayCmsTransaction();
+        cms.setId(UUID.randomUUID());
+        cms.setUser(inScope);
+        cms.setTxn(cmsLinkedTxn);
+        cms.setMerchantTransactionId("CMS-LIVE-1");
+        cms.setFpTransactionId("FP-CMS-1");
+        cms.setBcLoginId("BC01");
+        cms.setAmount(new BigDecimal("500.00"));
+        cms.setInternalStatus("SUCCESS");
+        cms.setCreatedAt(todayIstInstant);
+
+        // 4. DMT via Txn("TRANSFER")
+        Txn dmtTxn = new Txn();
+        dmtTxn.setId(UUID.randomUUID());
+        dmtTxn.setUser(inScope);
+        dmtTxn.setServiceType("TRANSFER");
+        dmtTxn.setAmount(new BigDecimal("800.00"));
+        dmtTxn.setStatus(TransactionStatus.SUCCESS);
+        dmtTxn.setCreatedAt(todayIstInstant);
+
+        // 5. Bharat Connect + linked Txn (must NOT double count)
+        Txn bbpsLinkedTxn = new Txn();
+        bbpsLinkedTxn.setId(UUID.randomUUID());
+        bbpsLinkedTxn.setUser(inScope);
+        bbpsLinkedTxn.setServiceType("BBPS_ELECTRICITY");
+        bbpsLinkedTxn.setAmount(new BigDecimal("350.00"));
+        bbpsLinkedTxn.setStatus(TransactionStatus.SUCCESS);
+        bbpsLinkedTxn.setCreatedAt(todayIstInstant);
+
+        BbpsTransaction bbps = new BbpsTransaction();
+        bbps.setId(UUID.randomUUID());
+        bbps.setUser(inScope);
+        bbps.setTxn(bbpsLinkedTxn);
+        bbps.setMerchantRefNo("BBPS-LIVE-1");
+        bbps.setRequestId("REQ-B1");
+        bbps.setBillerId("NBPDCL");
+        bbps.setBillerName("NBPDCL");
+        bbps.setMobileNumber("9999999999");
+        bbps.setCategory("Electricity");
+        bbps.setAmount(new BigDecimal("350.00"));
+        bbps.setStatus("SUCCESS");
+        bbps.setCreatedAt(todayIstInstant);
+
+        // 6. Other Service (Recharge)
+        Recharge recharge = new Recharge();
+        recharge.setId(UUID.randomUUID());
+        recharge.setUser(inScope);
+        recharge.setMerchantRefNo("RCHLIVE1");
+        recharge.setMobileNo("9876543210");
+        recharge.setOperatorCode("JIO");
+        recharge.setServiceType("MR");
+        recharge.setAmount(new BigDecimal("199.00"));
+        recharge.setStatus(TransactionStatus.SUCCESS);
+        recharge.setCreatedAt(todayIstInstant);
+
+        when(aepsRepository.findForScopedUsers(any())).thenReturn(List.of(aeps));
+        when(payoutRepository.findForScopedUsers(any())).thenReturn(List.of(payout));
+        when(rechargeRepository.findForScopedUsers(any())).thenReturn(List.of(recharge));
+        when(bbpsRepository.findForScopedUsers(any())).thenReturn(List.of(bbps));
+        when(walletTransferRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(cmsRepository.findForScopedUsers(any())).thenReturn(List.of(cms));
+        when(upiCashRepository.findForScopedUsers(any())).thenReturn(List.of());
+        when(txnRepository.findForScopedUsers(any())).thenReturn(List.of(cmsLinkedTxn, dmtTxn, bbpsLinkedTxn));
+
+        // Real DB commission sums ONLY (AEPS = 5.50, BBPS = 2.25; NO fake 0.2% estimation)
+        when(commissionRepository.sumScopedCommissionByServiceBetween(any(), any(), any()))
+                .thenReturn(List.of(
+                        new Object[]{"AEPS_1", null, new BigDecimal("5.50")},
+                        new Object[]{"BBPS_ELECTRICITY", "Electricity", new BigDecimal("2.25")}
+                ));
+
+        EmployeeMetricsService.DashboardOverviewResult overview = fullMetricsService.computeDashboardOverview(
+                Map.of(inScope.getId(), inScope), null, null, null, true, true
+        );
+
+        // 6 distinct transactions, zero double-counting of cmsLinkedTxn / bbpsLinkedTxn
+        assertEquals(6, overview.metrics().totalTransactions());
+        assertEquals(0, new BigDecimal("4849.00").compareTo(overview.metrics().totalVolume()));
+        assertEquals(0, new BigDecimal("11.80").compareTo(overview.todayCharges()));
+        assertEquals(0, new BigDecimal("7.75").compareTo(overview.todayCommission()));
+        assertEquals(6, overview.serviceCards().size());
+
+        Map<String, EmployeeDtos.ServiceCardStats> cardsByKey = overview.serviceCards().stream()
+                .collect(java.util.stream.Collectors.toMap(EmployeeDtos.ServiceCardStats::serviceKey, c -> c));
+
+        assertEquals(1, cardsByKey.get("AEPS").todayTxn());
+        assertEquals(0, new BigDecimal("2000.00").compareTo(cardsByKey.get("AEPS").todayAmt()));
+        assertEquals(0, new BigDecimal("5.50").compareTo(cardsByKey.get("AEPS").todayCommOrCharge()));
+
+        assertEquals(1, cardsByKey.get("PAYOUT").todayTxn());
+        assertTrue(cardsByKey.get("PAYOUT").chargesBased());
+        assertEquals(0, new BigDecimal("11.80").compareTo(cardsByKey.get("PAYOUT").todayCommOrCharge()));
+
+        assertEquals(1, cardsByKey.get("CMS").todayTxn());
+        assertEquals(0, new BigDecimal("500.00").compareTo(cardsByKey.get("CMS").todayAmt()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(cardsByKey.get("CMS").todayCommOrCharge()));
+
+        assertEquals(1, cardsByKey.get("DMT").todayTxn());
+        assertEquals(0, new BigDecimal("800.00").compareTo(cardsByKey.get("DMT").todayAmt()));
+
+        assertEquals(1, cardsByKey.get("BHARAT_CONNECT").todayTxn());
+        assertEquals(0, new BigDecimal("2.25").compareTo(cardsByKey.get("BHARAT_CONNECT").todayCommOrCharge()));
+
+        assertEquals(1, cardsByKey.get("OTHER").todayTxn());
+        assertEquals(0, new BigDecimal("199.00").compareTo(cardsByKey.get("OTHER").todayAmt()));
+    }
 }

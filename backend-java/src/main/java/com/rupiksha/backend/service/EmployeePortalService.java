@@ -1,10 +1,12 @@
 package com.rupiksha.backend.service;
 
+import com.rupiksha.aeps.entity.PayoutBeneficiary;
+import com.rupiksha.aeps.repository.PayoutBeneficiaryRepository;
 import com.rupiksha.backend.api.dto.EmployeeDtos;
 import com.rupiksha.backend.domain.*;
 import com.rupiksha.backend.repository.*;
 import com.rupiksha.backend.security.JwtPrincipal;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,7 +19,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class EmployeePortalService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -34,6 +35,62 @@ public class EmployeePortalService {
     private final WalletRepository walletRepository;
     private final UserServiceRepository userServiceRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PayoutBeneficiaryRepository payoutBeneficiaryRepository;
+    private final FundRequestRepository fundRequestRepository;
+
+    public EmployeePortalService(
+            EmployeeAuthService employeeAuthService,
+            EmployeePermissionService employeePermissionService,
+            EmployeeScopeService employeeScopeService,
+            EmployeeMetricsService employeeMetricsService,
+            EmployeeAuditService employeeAuditService,
+            EmployeeRepository employeeRepository,
+            EmployeeScopeRepository employeeScopeRepository,
+            UserRepository userRepository,
+            RoleRepository roleRepository,
+            WalletRepository walletRepository,
+            UserServiceRepository userServiceRepository,
+            PasswordEncoder passwordEncoder
+    ) {
+        this(employeeAuthService, employeePermissionService, employeeScopeService,
+                employeeMetricsService, employeeAuditService, employeeRepository,
+                employeeScopeRepository, userRepository, roleRepository,
+                walletRepository, userServiceRepository, passwordEncoder,
+                null, null);
+    }
+
+    @Autowired
+    public EmployeePortalService(
+            EmployeeAuthService employeeAuthService,
+            EmployeePermissionService employeePermissionService,
+            EmployeeScopeService employeeScopeService,
+            EmployeeMetricsService employeeMetricsService,
+            EmployeeAuditService employeeAuditService,
+            EmployeeRepository employeeRepository,
+            EmployeeScopeRepository employeeScopeRepository,
+            UserRepository userRepository,
+            RoleRepository roleRepository,
+            WalletRepository walletRepository,
+            UserServiceRepository userServiceRepository,
+            PasswordEncoder passwordEncoder,
+            PayoutBeneficiaryRepository payoutBeneficiaryRepository,
+            FundRequestRepository fundRequestRepository
+    ) {
+        this.employeeAuthService = employeeAuthService;
+        this.employeePermissionService = employeePermissionService;
+        this.employeeScopeService = employeeScopeService;
+        this.employeeMetricsService = employeeMetricsService;
+        this.employeeAuditService = employeeAuditService;
+        this.employeeRepository = employeeRepository;
+        this.employeeScopeRepository = employeeScopeRepository;
+        this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.walletRepository = walletRepository;
+        this.userServiceRepository = userServiceRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.payoutBeneficiaryRepository = payoutBeneficiaryRepository;
+        this.fundRequestRepository = fundRequestRepository;
+    }
 
     @Transactional(readOnly = true)
     public EmployeeDtos.EmployeeDashboardResponse getDashboard(
@@ -54,11 +111,21 @@ public class EmployeePortalService {
                 || granted.contains(EmployeePermissionCatalog.VIEW_RETAILERS)
                 || granted.contains(EmployeePermissionCatalog.VIEW_DISTRIBUTORS)
                 || granted.contains(EmployeePermissionCatalog.VIEW_SUPER_DISTRIBUTORS);
+        boolean canViewKyc = granted.contains(EmployeePermissionCatalog.VIEW_USER_KYC_STATUS);
+        boolean canViewWallets = canViewUsers || granted.contains(EmployeePermissionCatalog.VIEW_WALLET_TRANSACTIONS);
+        boolean canViewBeneficiaries = canViewUsers || granted.contains(EmployeePermissionCatalog.VIEW_PAYOUT_TRANSACTIONS);
+        boolean canViewBeneDetails = canViewBeneficiaries && granted.contains(EmployeePermissionCatalog.VIEW_USER_DETAILS);
 
         long totalRetailers = 0;
         long totalDistributors = 0;
         long totalSuperDistributors = 0;
         long directOnboarded = 0;
+        long activeUsers = 0;
+        long inactiveUsers = 0;
+        long kycDone = 0;
+        long kycPending = 0;
+        long kycNotDone = 0;
+
         for (User u : scopedUsers.values()) {
             if (emp.getId().equals(u.getOnboardedByEmployeeId())) {
                 directOnboarded++;
@@ -68,6 +135,17 @@ public class EmployeePortalService {
                 if (rn == RoleName.RETAILER) totalRetailers++;
                 else if (rn == RoleName.DISTRIBUTOR) totalDistributors++;
                 else if (rn == RoleName.SUPER_DISTRIBUTOR) totalSuperDistributors++;
+
+                if (u.getStatus() == UserStatus.APPROVED || u.getStatus() == UserStatus.ACTIVE) {
+                    activeUsers++;
+                } else {
+                    inactiveUsers++;
+                }
+            }
+            if (canViewKyc) {
+                if (u.getKycStatus() == KycStatus.APPROVED) kycDone++;
+                else if (u.getKycStatus() == KycStatus.PENDING) kycPending++;
+                else kycNotDone++;
             }
         }
 
@@ -75,23 +153,36 @@ public class EmployeePortalService {
                 || granted.contains(EmployeePermissionCatalog.VIEW_EMPLOYEES_UNDER_HIERARCHY)
                 ? subordinateIds.size() : 0;
 
+        EmployeeDtos.NetworkStatusStats networkStats = canViewUsers
+                ? new EmployeeDtos.NetworkStatusStats(true, scopedUsers.size(), activeUsers, inactiveUsers)
+                : EmployeeDtos.NetworkStatusStats.empty(false);
+
+        EmployeeDtos.ProfileKycStats kycStats = canViewKyc
+                ? new EmployeeDtos.ProfileKycStats(true, kycDone, kycNotDone, kycPending)
+                : EmployeeDtos.ProfileKycStats.empty(false);
+
+        EmployeeDtos.WalletOverviewStats walletOverview = computeScopedWalletOverview(scopedUsers.keySet(), canViewWallets);
+        EmployeeDtos.BeneficiaryStatusStats beneficiaryStats = computeScopedBeneficiaryStats(
+                scopedUsers.keySet(), canViewBeneficiaries, canViewBeneDetails
+        );
+
         boolean canViewTxnMetrics = granted.contains(EmployeePermissionCatalog.VIEW_TRANSACTION_METRICS)
                 || granted.contains(EmployeePermissionCatalog.VIEW_SALES_METRICS)
                 || granted.contains(EmployeePermissionCatalog.VIEW_TRANSACTIONS);
-
-        EmployeeMetricsService.MetricsResult metrics;
-        if (canViewTxnMetrics) {
-            Set<String> allowedCats = resolveAllowedTransactionCategories(granted, true);
-            Instant start = EmployeeMetricsService.parseFromInstant(fromDate);
-            Instant end = EmployeeMetricsService.parseToInstant(toDate);
-            metrics = employeeMetricsService.computeMetrics(scopedUsers, allowedCats, start, end, "ALL", null, null);
-        } else {
-            metrics = new EmployeeMetricsService.MetricsResult(0, 0, 0, 0, BigDecimal.ZERO, List.of(), List.of(), List.of());
-        }
-
         boolean showVolume = granted.contains(EmployeePermissionCatalog.VIEW_SALES_METRICS)
                 || granted.contains(EmployeePermissionCatalog.VIEW_TRANSACTION_METRICS);
         boolean showRecentTxns = granted.contains(EmployeePermissionCatalog.VIEW_TRANSACTIONS);
+
+        Set<String> allowedCats = canViewTxnMetrics
+                ? resolveAllowedTransactionCategories(granted, true)
+                : Set.of();
+        Instant start = EmployeeMetricsService.parseFromInstant(fromDate);
+        Instant end = EmployeeMetricsService.parseToInstant(toDate);
+
+        EmployeeMetricsService.DashboardOverviewResult overview = employeeMetricsService.computeDashboardOverview(
+                scopedUsers, allowedCats, start, end, canViewTxnMetrics, showVolume
+        );
+        EmployeeMetricsService.MetricsResult metrics = overview.metrics();
 
         return new EmployeeDtos.EmployeeDashboardResponse(
                 employeeAuthService.toProfileView(emp),
@@ -109,7 +200,15 @@ public class EmployeePortalService {
                 showVolume ? metrics.totalVolume() : BigDecimal.ZERO,
                 metrics.serviceBreakdown(),
                 showVolume ? metrics.dailyTrend() : List.of(),
-                showRecentTxns ? metrics.transactions().stream().limit(15).toList() : List.of()
+                showRecentTxns ? metrics.transactions().stream().limit(15).toList() : List.of(),
+                networkStats,
+                beneficiaryStats,
+                kycStats,
+                walletOverview,
+                overview.todayCharges(),
+                overview.todayCommission(),
+                overview.serviceCards(),
+                Instant.now()
         );
     }
 
@@ -715,7 +814,10 @@ public class EmployeePortalService {
         if (granted.contains(EmployeePermissionCatalog.VIEW_AEPS_TRANSACTIONS)) cats.add(EmployeeMetricsService.CAT_AEPS);
         if (granted.contains(EmployeePermissionCatalog.VIEW_RECHARGE_TRANSACTIONS)) cats.add(EmployeeMetricsService.CAT_RECHARGE);
         if (granted.contains(EmployeePermissionCatalog.VIEW_BBPS_TRANSACTIONS)) cats.add(EmployeeMetricsService.CAT_BBPS);
-        if (granted.contains(EmployeePermissionCatalog.VIEW_PAYOUT_TRANSACTIONS)) cats.add(EmployeeMetricsService.CAT_PAYOUT);
+        if (granted.contains(EmployeePermissionCatalog.VIEW_PAYOUT_TRANSACTIONS)) {
+            cats.add(EmployeeMetricsService.CAT_PAYOUT);
+            cats.add(EmployeeMetricsService.CAT_DMT);
+        }
         if (granted.contains(EmployeePermissionCatalog.VIEW_WALLET_TRANSACTIONS)) cats.add(EmployeeMetricsService.CAT_WALLET);
 
         // If employee has top-level View Transactions or Report access and NO granular category was toggled off explicitly:
@@ -728,10 +830,152 @@ public class EmployeePortalService {
             cats.add(EmployeeMetricsService.CAT_RECHARGE);
             cats.add(EmployeeMetricsService.CAT_BBPS);
             cats.add(EmployeeMetricsService.CAT_PAYOUT);
+            cats.add(EmployeeMetricsService.CAT_CMS);
+            cats.add(EmployeeMetricsService.CAT_DMT);
             cats.add(EmployeeMetricsService.CAT_WALLET);
             cats.add(EmployeeMetricsService.CAT_OTHER);
         }
         return cats;
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmployeeDtos.ScopedBeneficiaryItem> getScopedDashboardBeneficiaries(
+            JwtPrincipal principal,
+            String statusFilter
+    ) {
+        Employee emp = employeeAuthService.requireActiveAuthenticatedEmployee(principal);
+        employeePermissionService.requirePermission(emp.getId(), EmployeePermissionCatalog.VIEW_DASHBOARD);
+        employeePermissionService.requirePermission(emp.getId(), EmployeePermissionCatalog.VIEW_USER_DETAILS);
+
+        Set<String> granted = employeePermissionService.getPermissionCodes(emp.getId());
+        boolean canViewAllScopedUsers = granted.contains(EmployeePermissionCatalog.VIEW_USER_STATISTICS)
+                || granted.contains(EmployeePermissionCatalog.VIEW_PAYOUT_TRANSACTIONS);
+        boolean canViewSpecificRole = granted.contains(EmployeePermissionCatalog.VIEW_RETAILERS)
+                || granted.contains(EmployeePermissionCatalog.VIEW_DISTRIBUTORS)
+                || granted.contains(EmployeePermissionCatalog.VIEW_SUPER_DISTRIBUTORS);
+
+        if (!canViewAllScopedUsers && !canViewSpecificRole) {
+            throw new AccessDeniedException("Missing permission to inspect scoped payout beneficiaries.");
+        }
+
+        if (payoutBeneficiaryRepository == null) {
+            return List.of();
+        }
+
+        Map<UUID, User> scopedUsers = resolveScopedUsersMap(emp);
+        if (scopedUsers.isEmpty()) {
+            return List.of();
+        }
+
+        Map<UUID, User> permittedUsers = scopedUsers.entrySet().stream()
+                .filter(entry -> {
+                    if (canViewAllScopedUsers) return true;
+                    RoleName rn = primaryRole(entry.getValue());
+                    return (rn == RoleName.RETAILER && granted.contains(EmployeePermissionCatalog.VIEW_RETAILERS))
+                            || (rn == RoleName.DISTRIBUTOR && granted.contains(EmployeePermissionCatalog.VIEW_DISTRIBUTORS))
+                            || (rn == RoleName.SUPER_DISTRIBUTOR && granted.contains(EmployeePermissionCatalog.VIEW_SUPER_DISTRIBUTORS));
+                })
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+
+        if (permittedUsers.isEmpty()) {
+            return List.of();
+        }
+
+        List<String> userIdStrings = permittedUsers.keySet().stream().map(UUID::toString).toList();
+        String cleanStatus = statusFilter == null || statusFilter.isBlank() || "ALL".equalsIgnoreCase(statusFilter.trim())
+                ? null : statusFilter.trim().toUpperCase(Locale.ROOT);
+
+        List<PayoutBeneficiary> rows = payoutBeneficiaryRepository.findByUserIdInOrderByCreatedAtDesc(userIdStrings);
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+
+        return rows.stream()
+                .filter(b -> cleanStatus == null || cleanStatus.equalsIgnoreCase(b.getStatus()))
+                .map(b -> {
+                    UUID uId = tryParseUuid(b.getUserId());
+                    User owner = uId != null ? permittedUsers.get(uId) : null;
+                    if (owner == null) return null;
+                    return new EmployeeDtos.ScopedBeneficiaryItem(
+                            b.getId(),
+                            b.getBeneficiaryName(),
+                            maskIdentity(b.getAccountNumber(), 4),
+                            b.getIfsc(),
+                            b.getBankName(),
+                            b.getStatus() != null ? b.getStatus().toUpperCase(Locale.ROOT) : "PENDING",
+                            b.getIsVerified(),
+                            b.getRejectionReason(),
+                            owner.getId().toString(),
+                            owner.getFullName() != null ? owner.getFullName() : owner.getUsername(),
+                            owner.getPartyCode(),
+                            primaryRole(owner).name(),
+                            firstNonBlank(owner.getStateName(), owner.getShopState(), owner.getPermState()),
+                            firstNonBlank(owner.getCity(), owner.getShopCity(), owner.getShopDistrict()),
+                            owner.getZoneName(),
+                            b.getCreatedAt()
+                    );
+                })
+                .filter(Objects::nonNull)
+                .limit(500)
+                .toList();
+    }
+
+    private EmployeeDtos.WalletOverviewStats computeScopedWalletOverview(Set<UUID> userIds, boolean canViewWallets) {
+        if (!canViewWallets || userIds == null || userIds.isEmpty()) {
+            return EmployeeDtos.WalletOverviewStats.empty(canViewWallets);
+        }
+        BigDecimal totalFloat = BigDecimal.ZERO;
+        BigDecimal totalLocked = BigDecimal.ZERO;
+        List<Object[]> sums = walletRepository.sumBalancesForUsers(userIds);
+        if (sums != null && !sums.isEmpty() && sums.get(0) != null) {
+            Object[] row = sums.get(0);
+            if (row.length >= 1 && row[0] != null) totalFloat = toBigDecimal(row[0]);
+            if (row.length >= 2 && row[1] != null) totalLocked = toBigDecimal(row[1]);
+        }
+        long fundRequests = fundRequestRepository != null ? fundRequestRepository.countPendingForUsers(userIds) : 0L;
+        return new EmployeeDtos.WalletOverviewStats(true, totalFloat, fundRequests, totalLocked);
+    }
+
+    private EmployeeDtos.BeneficiaryStatusStats computeScopedBeneficiaryStats(
+            Set<UUID> userIds,
+            boolean canViewBeneficiaries,
+            boolean canViewDetails
+    ) {
+        if (!canViewBeneficiaries || userIds == null || userIds.isEmpty() || payoutBeneficiaryRepository == null) {
+            return EmployeeDtos.BeneficiaryStatusStats.empty(canViewBeneficiaries, canViewDetails);
+        }
+        List<String> idStrings = userIds.stream().map(UUID::toString).toList();
+        long approved = 0;
+        long pending = 0;
+        long rejected = 0;
+        long total = 0;
+        List<Object[]> rows = payoutBeneficiaryRepository.countStatusByUserIds(idStrings);
+        if (rows != null) {
+            for (Object[] row : rows) {
+                if (row == null || row.length < 2) continue;
+                String st = row[0] != null ? row[0].toString().trim().toUpperCase(Locale.ROOT) : "PENDING";
+                long count = row[1] instanceof Number n ? n.longValue() : 0L;
+                total += count;
+                if ("APPROVED".equals(st)) approved += count;
+                else if ("REJECTED".equals(st)) rejected += count;
+                else pending += count;
+            }
+        }
+        return new EmployeeDtos.BeneficiaryStatusStats(true, canViewDetails, approved, pending, rejected, total);
+    }
+
+    private BigDecimal toBigDecimal(Object val) {
+        if (val instanceof BigDecimal bd) return bd;
+        if (val instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
+        return BigDecimal.ZERO;
+    }
+
+    private UUID tryParseUuid(String raw) {
+        try {
+            return raw == null ? null : UUID.fromString(raw.trim());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void requireCreatePermission(UUID employeeId, RoleName roleName) {

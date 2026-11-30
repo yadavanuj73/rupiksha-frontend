@@ -1,5 +1,7 @@
 package com.rupiksha.backend.service;
 
+import com.rupiksha.aeps.entity.PayoutBeneficiary;
+import com.rupiksha.aeps.repository.PayoutBeneficiaryRepository;
 import com.rupiksha.backend.api.dto.EmployeeDtos;
 import com.rupiksha.backend.domain.*;
 import com.rupiksha.backend.repository.*;
@@ -10,6 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,6 +30,8 @@ class EmployeePermissionAndPortalTest {
     private RoleRepository roleRepository;
     private WalletRepository walletRepository;
     private UserServiceRepository userServiceRepository;
+    private PayoutBeneficiaryRepository payoutBeneficiaryRepository;
+    private FundRequestRepository fundRequestRepository;
     private EmployeeScopeService scopeService;
     private EmployeeMetricsService metricsService;
     private EmployeeAuditService auditService;
@@ -49,9 +54,32 @@ class EmployeePermissionAndPortalTest {
         roleRepository = mock(RoleRepository.class);
         walletRepository = mock(WalletRepository.class);
         userServiceRepository = mock(UserServiceRepository.class);
+        payoutBeneficiaryRepository = mock(PayoutBeneficiaryRepository.class);
+        fundRequestRepository = mock(FundRequestRepository.class);
         scopeService = new EmployeeScopeService(employeeRepository, employeeScopeRepository);
         metricsService = mock(EmployeeMetricsService.class);
         auditService = mock(EmployeeAuditService.class);
+
+        when(metricsService.computeDashboardOverview(any(), any(), any(), any(), anyBoolean(), anyBoolean()))
+                .thenAnswer(inv -> {
+                    boolean canViewTxn = inv.getArgument(4);
+                    @SuppressWarnings("unchecked")
+                    Set<String> allowedCats = inv.getArgument(1);
+                    List<EmployeeDtos.ServiceCardStats> cards = List.of(
+                            new EmployeeDtos.ServiceCardStats("AEPS", "AEPS Banking",
+                                    canViewTxn && (allowedCats == null || allowedCats.contains("AEPS")),
+                                    false, false, 0, BigDecimal.ZERO, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO,
+                                    0, 0, 0, 0, BigDecimal.ZERO),
+                            new EmployeeDtos.ServiceCardStats("PAYOUT", "Payout",
+                                    canViewTxn && (allowedCats == null || allowedCats.contains("PAYOUT")),
+                                    false, true, 0, BigDecimal.ZERO, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO,
+                                    0, 0, 0, 0, BigDecimal.ZERO)
+                    );
+                    return new EmployeeMetricsService.DashboardOverviewResult(
+                            new EmployeeMetricsService.MetricsResult(0, 0, 0, 0, BigDecimal.ZERO, List.of(), List.of(), List.of()),
+                            cards, BigDecimal.ZERO, BigDecimal.ZERO
+                    );
+                });
 
         portalService = new EmployeePortalService(
                 employeeAuthService,
@@ -65,7 +93,9 @@ class EmployeePermissionAndPortalTest {
                 roleRepository,
                 walletRepository,
                 userServiceRepository,
-                new BCryptPasswordEncoder()
+                new BCryptPasswordEncoder(),
+                payoutBeneficiaryRepository,
+                fundRequestRepository
         );
 
         stateHead = new Employee();
@@ -237,5 +267,91 @@ class EmployeePermissionAndPortalTest {
         assertTrue(created.partyCode().startsWith("RPRBR"));
         verify(walletRepository).save(any(Wallet.class));
         verify(userServiceRepository, atLeastOnce()).save(any(UserService.class));
+    }
+
+    @Test
+    void dashboardEnforcesPermissionIsolationForKycBeneficiariesWalletAndServiceCards() {
+        User retApproved = new User();
+        retApproved.setId(UUID.randomUUID());
+        retApproved.setUsername("ret.patna.1");
+        retApproved.setFullName("Approved Bihar Retailer");
+        retApproved.setPartyCode("RPRBR10001");
+        retApproved.setStateName("Bihar");
+        retApproved.setStatus(UserStatus.APPROVED);
+        retApproved.setKycStatus(KycStatus.APPROVED);
+        retApproved.setOnboardedByEmployeeId(stateHead.getId());
+        retApproved.setRoles(Set.of(retailerRole));
+
+        User retPending = new User();
+        retPending.setId(UUID.randomUUID());
+        retPending.setUsername("ret.gaya.2");
+        retPending.setFullName("Pending Bihar Retailer");
+        retPending.setPartyCode("RPRBR10002");
+        retPending.setStateName("Bihar");
+        retPending.setStatus(UserStatus.PENDING);
+        retPending.setKycStatus(KycStatus.PENDING);
+        retPending.setOnboardedByEmployeeId(stateHead.getId());
+        retPending.setRoles(Set.of(retailerRole));
+
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenReturn(List.of(retApproved, retPending));
+        when(walletRepository.sumBalancesForUsers(any())).thenReturn(List.<Object[]>of(new Object[]{new BigDecimal("1500.50"), new BigDecimal("200.00")}));
+        when(fundRequestRepository.countPendingForUsers(any())).thenReturn(3L);
+        when(payoutBeneficiaryRepository.countStatusByUserIds(any())).thenReturn(List.of(
+                new Object[]{"APPROVED", 2L},
+                new Object[]{"PENDING", 1L},
+                new Object[]{"REJECTED", 1L}
+        ));
+
+        PayoutBeneficiary scopedBene = PayoutBeneficiary.builder()
+                .id(11L).userId(retApproved.getId().toString())
+                .beneficiaryName("Approved Bihar Vendor")
+                .accountNumber("987654321012")
+                .ifsc("SBIN0001234").bankName("SBI")
+                .status("APPROVED").isVerified(true)
+                .createdAt(LocalDateTime.now()).build();
+        when(payoutBeneficiaryRepository.findByUserIdInOrderByCreatedAtDesc(any())).thenReturn(List.of(scopedBene));
+
+        // 1. Without KYC / Details / Transaction permissions: KYC hidden, Bene Details blocked, Txn cards locked
+        grantPermissions(EmployeePermissionCatalog.VIEW_DASHBOARD, EmployeePermissionCatalog.VIEW_RETAILERS);
+        EmployeeDtos.EmployeeDashboardResponse restrictedDash = portalService.getDashboard(empPrincipal, null, null);
+        assertFalse(restrictedDash.kycStats().hasAccess());
+        assertEquals(0, restrictedDash.kycStats().done());
+        assertTrue(restrictedDash.beneficiaryStats().hasAccess());
+        assertFalse(restrictedDash.beneficiaryStats().canViewDetails());
+        assertEquals(2, restrictedDash.beneficiaryStats().approved());
+        assertThrows(AccessDeniedException.class, () -> portalService.getScopedDashboardBeneficiaries(empPrincipal, "ALL"));
+        assertTrue(restrictedDash.serviceCards().stream().noneMatch(EmployeeDtos.ServiceCardStats::allowed));
+
+        // 2. Grant KYC, User Details, and AEPS-only transaction permission
+        grantPermissions(
+                EmployeePermissionCatalog.VIEW_DASHBOARD,
+                EmployeePermissionCatalog.VIEW_RETAILERS,
+                EmployeePermissionCatalog.VIEW_USER_KYC_STATUS,
+                EmployeePermissionCatalog.VIEW_USER_DETAILS,
+                EmployeePermissionCatalog.VIEW_AEPS_TRANSACTIONS,
+                EmployeePermissionCatalog.VIEW_TRANSACTION_METRICS
+        );
+        EmployeeDtos.EmployeeDashboardResponse fullDash = portalService.getDashboard(empPrincipal, null, null);
+        assertTrue(fullDash.networkStats().hasAccess());
+        assertEquals(2, fullDash.networkStats().totalRegistered());
+        assertEquals(1, fullDash.networkStats().activeApproved());
+        assertEquals(1, fullDash.networkStats().inactivePending());
+
+        assertTrue(fullDash.kycStats().hasAccess());
+        assertEquals(1, fullDash.kycStats().done());
+        assertEquals(1, fullDash.kycStats().pending());
+
+        assertTrue(fullDash.walletOverview().hasAccess());
+        assertEquals(0, new BigDecimal("1500.50").compareTo(fullDash.walletOverview().totalNetworkFloat()));
+        assertEquals(3L, fullDash.walletOverview().fundRequests());
+        assertEquals(0, new BigDecimal("200.00").compareTo(fullDash.walletOverview().lockedAmount()));
+
+        assertTrue(fullDash.beneficiaryStats().canViewDetails());
+        assertTrue(fullDash.serviceCards().stream().filter(c -> "AEPS".equals(c.serviceKey())).findFirst().orElseThrow().allowed());
+        assertFalse(fullDash.serviceCards().stream().filter(c -> "PAYOUT".equals(c.serviceKey())).findFirst().orElseThrow().allowed());
+
+        List<EmployeeDtos.ScopedBeneficiaryItem> benes = portalService.getScopedDashboardBeneficiaries(empPrincipal, "ALL");
+        assertEquals(1, benes.size());
+        assertEquals("XXXXXXXX1012", benes.get(0).accountNumberMasked());
     }
 }

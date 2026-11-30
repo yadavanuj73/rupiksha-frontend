@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,9 @@ public interface WalletRepository extends JpaRepository<Wallet, UUID> {
      */
     @Query("select w from Wallet w where w.user.id in :userIds")
     List<Wallet> findByUserIdIn(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("select coalesce(sum(w.balance), 0), coalesce(sum(w.lockedBalance), 0) from Wallet w where w.user.id in :userIds")
+    List<Object[]> sumBalancesForUsers(@Param("userIds") Collection<UUID> userIds);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select w from Wallet w where w.user.id = :userId")

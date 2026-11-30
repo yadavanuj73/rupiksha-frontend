@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -271,6 +272,90 @@ public class EmployeeDtos {
             List<DateTrendPoint> dailyPerformance
     ) {}
 
+    public record NetworkStatusStats(
+            boolean hasAccess,
+            long totalRegistered,
+            long activeApproved,
+            long inactivePending
+    ) {
+        public static NetworkStatusStats empty(boolean hasAccess) {
+            return new NetworkStatusStats(hasAccess, 0, 0, 0);
+        }
+    }
+
+    public record BeneficiaryStatusStats(
+            boolean hasAccess,
+            boolean canViewDetails,
+            long approved,
+            long pending,
+            long rejected,
+            long total
+    ) {
+        public static BeneficiaryStatusStats empty(boolean hasAccess, boolean canViewDetails) {
+            return new BeneficiaryStatusStats(hasAccess, canViewDetails, 0, 0, 0, 0);
+        }
+    }
+
+    public record ProfileKycStats(
+            boolean hasAccess,
+            long done,
+            long notDone,
+            long pending
+    ) {
+        public static ProfileKycStats empty(boolean hasAccess) {
+            return new ProfileKycStats(hasAccess, 0, 0, 0);
+        }
+    }
+
+    public record WalletOverviewStats(
+            boolean hasAccess,
+            BigDecimal totalNetworkFloat,
+            long fundRequests,
+            BigDecimal lockedAmount
+    ) {
+        public static WalletOverviewStats empty(boolean hasAccess) {
+            return new WalletOverviewStats(hasAccess, BigDecimal.ZERO, 0, BigDecimal.ZERO);
+        }
+    }
+
+    public record ServiceCardStats(
+            String serviceKey,
+            String label,
+            boolean allowed,
+            boolean hasAmountAccess,
+            boolean chargesBased,
+            long todayTxn,
+            BigDecimal todayAmt,
+            BigDecimal todayCommOrCharge,
+            long monthlyTxn,
+            BigDecimal monthlyAmt,
+            BigDecimal monthlyCommOrCharge,
+            long totalCount,
+            long successCount,
+            long pendingCount,
+            long failedCount,
+            BigDecimal totalAmount
+    ) {}
+
+    public record ScopedBeneficiaryItem(
+            Long id,
+            String beneficiaryName,
+            String accountNumberMasked,
+            String ifsc,
+            String bankName,
+            String status,
+            Boolean verified,
+            String rejectionReason,
+            String userId,
+            String userName,
+            String userPartyCode,
+            String userRole,
+            String userState,
+            String userCity,
+            String userZone,
+            LocalDateTime createdAt
+    ) {}
+
     public record EmployeeDashboardResponse(
             EmployeeProfileView employee,
             boolean hasDashboardAccess,
@@ -287,8 +372,50 @@ public class EmployeeDtos {
             BigDecimal totalVolume,
             List<ServiceBreakdownItem> serviceBreakdown,
             List<DateTrendPoint> dailyTrend,
-            List<ScopedTransactionItem> recentTransactions
-    ) {}
+            List<ScopedTransactionItem> recentTransactions,
+            NetworkStatusStats networkStats,
+            BeneficiaryStatusStats beneficiaryStats,
+            ProfileKycStats kycStats,
+            WalletOverviewStats walletOverview,
+            BigDecimal todayCharges,
+            BigDecimal todayCommission,
+            List<ServiceCardStats> serviceCards,
+            Instant serverTimestamp
+    ) {
+        public EmployeeDashboardResponse(
+                EmployeeProfileView employee,
+                boolean hasDashboardAccess,
+                long totalUsers,
+                long totalRetailers,
+                long totalDistributors,
+                long totalSuperDistributors,
+                long totalSubordinateEmployees,
+                long directUsersOnboarded,
+                long totalTransactions,
+                long successTransactions,
+                long failedTransactions,
+                long pendingTransactions,
+                BigDecimal totalVolume,
+                List<ServiceBreakdownItem> serviceBreakdown,
+                List<DateTrendPoint> dailyTrend,
+                List<ScopedTransactionItem> recentTransactions
+        ) {
+            this(
+                    employee, hasDashboardAccess, totalUsers, totalRetailers, totalDistributors,
+                    totalSuperDistributors, totalSubordinateEmployees, directUsersOnboarded,
+                    totalTransactions, successTransactions, failedTransactions, pendingTransactions,
+                    totalVolume, serviceBreakdown, dailyTrend, recentTransactions,
+                    NetworkStatusStats.empty(false),
+                    BeneficiaryStatusStats.empty(false, false),
+                    ProfileKycStats.empty(false),
+                    WalletOverviewStats.empty(false),
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    List.of(),
+                    Instant.now()
+            );
+        }
+    }
 
     public record EmployeeAuditLogView(
             String id,

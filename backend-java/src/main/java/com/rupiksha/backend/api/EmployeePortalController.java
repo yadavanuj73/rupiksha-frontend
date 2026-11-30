@@ -45,6 +45,14 @@ public class EmployeePortalController {
         return employeePortalService.getDashboard(principal, fromDate, toDate);
     }
 
+    @GetMapping("/dashboard/beneficiaries")
+    public List<EmployeeDtos.ScopedBeneficiaryItem> getDashboardBeneficiaries(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @RequestParam(required = false, defaultValue = "ALL") String status
+    ) {
+        return employeePortalService.getScopedDashboardBeneficiaries(principal, status);
+    }
+
     @GetMapping("/members")
     public List<EmployeeDtos.ScopedMemberSummary> listMembers(
             @AuthenticationPrincipal JwtPrincipal principal,

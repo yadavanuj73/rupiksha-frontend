@@ -414,6 +414,12 @@ export const employeePortalService = {
       force: Boolean(opts?.force),
       signal: opts?.signal,
     }),
+  getDashboardBeneficiaries: (params = {}, opts = {}) =>
+    employeeFetch(`/employee/dashboard/beneficiaries${buildQuery(params)}`, {
+      cacheTtlMs: TAB_DATA_TTL_MS,
+      force: Boolean(opts?.force),
+      signal: opts?.signal,
+    }),
   listMembers: (params = {}, opts = {}) =>
     employeeFetch(`/employee/members${buildQuery(params)}`, {
       cacheTtlMs: TAB_DATA_TTL_MS,

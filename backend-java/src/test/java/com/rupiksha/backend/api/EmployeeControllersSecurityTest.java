@@ -127,6 +127,24 @@ class EmployeeControllersSecurityTest {
             mockMvc.perform(get("/api/v1/employee/dashboard"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.totalUsers").value(0));
+
+            when(portalService.getScopedDashboardBeneficiaries(any(), any()))
+                    .thenThrow(new AccessDeniedException("Missing required employee permission: VIEW_USER_DETAILS"));
+
+            mockMvc.perform(get("/api/v1/employee/dashboard/beneficiaries"))
+                    .andExpect(status().isForbidden());
+
+            EmployeeDtos.ScopedBeneficiaryItem maskedItem = new EmployeeDtos.ScopedBeneficiaryItem(
+                    1L, "Test Vendor", "XXXXXXXX1012", "SBIN0001234", "SBI",
+                    "APPROVED", true, null, UUID.randomUUID().toString(),
+                    "Patna Store", "RPRBR10001", "RETAILER", "Bihar", "Patna", null, null
+            );
+            doReturn(List.of(maskedItem)).when(portalService).getScopedDashboardBeneficiaries(any(), any());
+
+            mockMvc.perform(get("/api/v1/employee/dashboard/beneficiaries?status=APPROVED"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].accountNumberMasked").value("XXXXXXXX1012"))
+                    .andExpect(jsonPath("$[0].beneficiaryName").value("Test Vendor"));
         } finally {
             SecurityContextHolder.clearContext();
         }

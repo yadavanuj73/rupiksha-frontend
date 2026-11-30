@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,6 +57,17 @@ public interface CommissionTransactionRepository extends JpaRepository<Commissio
            "AND ct.status = 'SUCCESS' " +
            "AND ct.createdAt >= :startDate AND ct.createdAt <= :endDate")
     BigDecimal sumBbpsCommissionByDateRange(
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
+
+    @Query("SELECT ct.serviceType, ct.bbpsCategory, COALESCE(SUM(ct.commissionAmount), 0) " +
+           "FROM CommissionTransaction ct " +
+           "WHERE ct.beneficiaryUser.id IN :userIds " +
+           "AND UPPER(COALESCE(ct.status, '')) = 'SUCCESS' " +
+           "AND ct.createdAt >= :startDate AND ct.createdAt <= :endDate " +
+           "GROUP BY ct.serviceType, ct.bbpsCategory")
+    List<Object[]> sumScopedCommissionByServiceBetween(
+            @Param("userIds") Collection<UUID> userIds,
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate);
 }

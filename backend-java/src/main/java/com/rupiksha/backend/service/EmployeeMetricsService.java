@@ -7,7 +7,7 @@ import com.rupiksha.aeps.repository.PayoutTransactionRepository;
 import com.rupiksha.backend.api.dto.EmployeeDtos;
 import com.rupiksha.backend.domain.*;
 import com.rupiksha.backend.repository.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +17,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Service
-@RequiredArgsConstructor
 public class EmployeeMetricsService {
 
     public static final String CAT_AEPS = "AEPS";
@@ -25,8 +24,11 @@ public class EmployeeMetricsService {
     public static final String CAT_BBPS = "BBPS";
     public static final String CAT_PAYOUT = "PAYOUT";
     public static final String CAT_WALLET = "WALLET";
+    public static final String CAT_CMS = "CMS";
+    public static final String CAT_DMT = "DMT";
     public static final String CAT_OTHER = "OTHER";
 
+    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final AepsTransactionEngineRepository aepsRepository;
@@ -35,6 +37,44 @@ public class EmployeeMetricsService {
     private final BbpsTransactionRepository bbpsRepository;
     private final WalletTransferRepository walletTransferRepository;
     private final TxnRepository txnRepository;
+    private final FingpayCmsTransactionRepository cmsRepository;
+    private final FingpayUpiCashTransactionRepository upiCashRepository;
+    private final CommissionTransactionRepository commissionRepository;
+
+    public EmployeeMetricsService(
+            AepsTransactionEngineRepository aepsRepository,
+            PayoutTransactionRepository payoutRepository,
+            RechargeRepository rechargeRepository,
+            BbpsTransactionRepository bbpsRepository,
+            WalletTransferRepository walletTransferRepository,
+            TxnRepository txnRepository
+    ) {
+        this(aepsRepository, payoutRepository, rechargeRepository, bbpsRepository,
+                walletTransferRepository, txnRepository, null, null, null);
+    }
+
+    @Autowired
+    public EmployeeMetricsService(
+            AepsTransactionEngineRepository aepsRepository,
+            PayoutTransactionRepository payoutRepository,
+            RechargeRepository rechargeRepository,
+            BbpsTransactionRepository bbpsRepository,
+            WalletTransferRepository walletTransferRepository,
+            TxnRepository txnRepository,
+            FingpayCmsTransactionRepository cmsRepository,
+            FingpayUpiCashTransactionRepository upiCashRepository,
+            CommissionTransactionRepository commissionRepository
+    ) {
+        this.aepsRepository = aepsRepository;
+        this.payoutRepository = payoutRepository;
+        this.rechargeRepository = rechargeRepository;
+        this.bbpsRepository = bbpsRepository;
+        this.walletTransferRepository = walletTransferRepository;
+        this.txnRepository = txnRepository;
+        this.cmsRepository = cmsRepository;
+        this.upiCashRepository = upiCashRepository;
+        this.commissionRepository = commissionRepository;
+    }
 
     public record MetricsResult(
             long totalTransactions,
@@ -45,6 +85,18 @@ public class EmployeeMetricsService {
             List<EmployeeDtos.ServiceBreakdownItem> serviceBreakdown,
             List<EmployeeDtos.DateTrendPoint> dailyTrend,
             List<EmployeeDtos.ScopedTransactionItem> transactions
+    ) {}
+
+    public record DashboardOverviewResult(
+            MetricsResult metrics,
+            List<EmployeeDtos.ServiceCardStats> serviceCards,
+            BigDecimal todayCharges,
+            BigDecimal todayCommission
+    ) {}
+
+    private record CollectedData(
+            List<EmployeeDtos.ScopedTransactionItem> items,
+            Map<String, BigDecimal> payoutChargesByOrderId
     ) {}
 
     @Transactional(readOnly = true)
@@ -60,7 +112,92 @@ public class EmployeeMetricsService {
         if (scopedUsers == null || scopedUsers.isEmpty()) {
             return emptyResult();
         }
+        CollectedData collected = collectScopedTransactions(
+                scopedUsers, allowedCategories, startInstant, endInstant, categoryFilter, statusFilter, searchFilter
+        );
+        return aggregateItems(collected.items(), scopedUsers.values(), startInstant, endInstant);
+    }
 
+    @Transactional(readOnly = true)
+    public DashboardOverviewResult computeDashboardOverview(
+            Map<UUID, User> scopedUsers,
+            Set<String> allowedCategories,
+            Instant filterStart,
+            Instant filterEnd,
+            boolean canViewTxnMetrics,
+            boolean showAmounts
+    ) {
+        LocalDate todayIst = LocalDate.now(IST);
+        Instant todayStart = todayIst.atStartOfDay(IST).toInstant();
+        Instant todayEnd = todayIst.plusDays(1).atStartOfDay(IST).toInstant().minusNanos(1);
+        Instant monthStart = todayIst.withDayOfMonth(1).atStartOfDay(IST).toInstant();
+
+        Map<String, Boolean> cardAllowed = resolveCardPermissions(allowedCategories, canViewTxnMetrics);
+
+        if (!canViewTxnMetrics || scopedUsers == null || scopedUsers.isEmpty()) {
+            List<EmployeeDtos.ServiceCardStats> emptyCards = buildServiceCards(
+                    List.of(), List.of(), Map.of(), Map.of(), Map.of(),
+                    todayStart, todayEnd, monthStart, cardAllowed, showAmounts
+            );
+            return new DashboardOverviewResult(emptyResult(), emptyCards, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+
+        CollectedData filteredData = collectScopedTransactions(
+                scopedUsers, allowedCategories, filterStart, filterEnd, "ALL", null, null
+        );
+        MetricsResult metrics = aggregateItems(filteredData.items(), scopedUsers.values(), filterStart, filterEnd);
+
+        boolean coversLiveMonth = (filterStart == null || !filterStart.isAfter(monthStart))
+                && (filterEnd == null || !filterEnd.isBefore(todayEnd));
+        CollectedData liveMonthData = coversLiveMonth
+                ? filteredData
+                : collectScopedTransactions(scopedUsers, allowedCategories, monthStart, todayEnd, "ALL", null, null);
+
+        Map<String, BigDecimal> todayCommMap = showAmounts
+                ? fetchCommissionMap(scopedUsers.keySet(), todayStart, todayEnd)
+                : Map.of();
+        Map<String, BigDecimal> monthCommMap = showAmounts
+                ? fetchCommissionMap(scopedUsers.keySet(), monthStart, todayEnd)
+                : Map.of();
+
+        List<EmployeeDtos.ServiceCardStats> cards = buildServiceCards(
+                filteredData.items(),
+                liveMonthData.items(),
+                liveMonthData.payoutChargesByOrderId(),
+                todayCommMap,
+                monthCommMap,
+                todayStart,
+                todayEnd,
+                monthStart,
+                cardAllowed,
+                showAmounts
+        );
+
+        BigDecimal todayCharges = BigDecimal.ZERO;
+        BigDecimal todayCommission = BigDecimal.ZERO;
+        if (showAmounts) {
+            for (EmployeeDtos.ServiceCardStats card : cards) {
+                if (!card.allowed()) continue;
+                if (card.chargesBased()) {
+                    todayCharges = todayCharges.add(card.todayCommOrCharge());
+                } else {
+                    todayCommission = todayCommission.add(card.todayCommOrCharge());
+                }
+            }
+        }
+
+        return new DashboardOverviewResult(metrics, cards, todayCharges, todayCommission);
+    }
+
+    private CollectedData collectScopedTransactions(
+            Map<UUID, User> scopedUsers,
+            Set<String> allowedCategories,
+            Instant startInstant,
+            Instant endInstant,
+            String categoryFilter,
+            String statusFilter,
+            String searchFilter
+    ) {
         boolean allowAll = allowedCategories == null;
         String reqCat = categoryFilter == null || categoryFilter.isBlank()
                 ? "ALL" : categoryFilter.trim().toUpperCase(Locale.ROOT);
@@ -70,7 +207,8 @@ public class EmployeeMetricsService {
                 ? null : searchFilter.trim().toLowerCase(Locale.ROOT);
 
         List<EmployeeDtos.ScopedTransactionItem> collected = new ArrayList<>();
-        Set<UUID> bbpsLinkedTxnIds = new HashSet<>();
+        Map<String, BigDecimal> payoutCharges = new HashMap<>();
+        Set<UUID> linkedTxnIds = new HashSet<>();
         Set<UUID> userIds = scopedUsers.keySet();
         boolean hasDateRange = startInstant != null || endInstant != null;
         Instant effStart = startInstant != null ? startInstant : Instant.EPOCH;
@@ -88,7 +226,7 @@ public class EmployeeMetricsService {
                 Instant created = toInstant(t.getInitiatedAt());
                 if (!withinDateRange(created, startInstant, endInstant)) continue;
                 User u = scopedUsers.get(t.getUserId());
-                EmployeeDtos.ScopedTransactionItem item = buildItem(
+                collected.add(buildItem(
                         t.getTransactionId(),
                         t.getReferenceNumber(),
                         t.getServiceType() != null ? t.getServiceType() : "AEPS",
@@ -99,8 +237,7 @@ public class EmployeeMetricsService {
                         t.getProvider(),
                         t.getProviderMessage(),
                         created
-                );
-                collected.add(item);
+                ));
             }
         }
 
@@ -115,6 +252,13 @@ public class EmployeeMetricsService {
                 if (uId == null || !scopedUsers.containsKey(uId)) continue;
                 Instant created = toInstant(p.getCreatedAt());
                 if (!withinDateRange(created, startInstant, endInstant)) continue;
+                String normStatus = normalizeStatus(p.getStatus());
+                if (!"FAILED".equals(normStatus) && !"REFUNDED".equalsIgnoreCase(p.getRefundStatus())) {
+                    BigDecimal charge = p.getTotalChargedAmount() != null
+                            ? p.getTotalChargedAmount()
+                            : (p.getChargeAmount() != null ? p.getChargeAmount() : BigDecimal.ZERO);
+                    payoutCharges.put(p.getOrderId(), charge);
+                }
                 User u = scopedUsers.get(uId);
                 collected.add(buildItem(
                         p.getOrderId(),
@@ -122,7 +266,7 @@ public class EmployeeMetricsService {
                         "PAYOUT (" + (p.getTransferMode() != null ? p.getTransferMode() : "IMPS") + ")",
                         CAT_PAYOUT,
                         p.getAmount(),
-                        normalizeStatus(p.getStatus()),
+                        normStatus,
                         u,
                         maskTail(p.getAccountNumber()),
                         p.getResponseMessage() != null ? p.getResponseMessage() : p.getBeneficiaryName(),
@@ -165,7 +309,7 @@ public class EmployeeMetricsService {
                     : bbpsRepository.findForScopedUsers(userIds);
             for (BbpsTransaction b : allBbps) {
                 if (b.getTxn() != null && b.getTxn().getId() != null) {
-                    bbpsLinkedTxnIds.add(b.getTxn().getId());
+                    linkedTxnIds.add(b.getTxn().getId());
                 }
                 User u = b.getUser();
                 if (u == null || !scopedUsers.containsKey(u.getId())) continue;
@@ -185,10 +329,8 @@ public class EmployeeMetricsService {
                 ));
             }
             if (hasDateRange) {
-                List<UUID> linkedIds = bbpsRepository.findLinkedTxnIdsForUsers(userIds);
-                if (linkedIds != null) {
-                    bbpsLinkedTxnIds.addAll(linkedIds);
-                }
+                List<UUID> bbpsLinked = bbpsRepository.findLinkedTxnIdsForUsers(userIds);
+                if (bbpsLinked != null) linkedTxnIds.addAll(bbpsLinked);
             }
         }
 
@@ -231,12 +373,84 @@ public class EmployeeMetricsService {
             }
         }
 
-        // 6. GENERIC TXN TABLE (avoid double counting BBPS rows linked via txn_id)
+        // 6. CMS COLLECTIONS (deduplicate linked core Txn rows)
+        boolean fetchCms = cmsRepository != null
+                && ("ALL".equals(reqCat) || CAT_CMS.equals(reqCat))
+                && (allowAll || allowedCategories.contains(CAT_CMS));
+        if (fetchCms) {
+            List<FingpayCmsTransaction> cmsList = hasDateRange
+                    ? cmsRepository.findForScopedUsersBetween(userIds, effStart, effEnd)
+                    : cmsRepository.findForScopedUsers(userIds);
+            for (FingpayCmsTransaction c : cmsList) {
+                if (c.getTxn() != null && c.getTxn().getId() != null) {
+                    linkedTxnIds.add(c.getTxn().getId());
+                }
+                User u = c.getUser();
+                if (u == null || !scopedUsers.containsKey(u.getId())) continue;
+                Instant created = c.getCreatedAt();
+                if (!withinDateRange(created, startInstant, endInstant)) continue;
+                String svc = c.getTypeOfTransaction() != null && !c.getTypeOfTransaction().isBlank()
+                        ? "CMS (" + c.getTypeOfTransaction() + ")" : "CMS";
+                collected.add(buildItem(
+                        c.getMerchantTransactionId(),
+                        c.getFpTransactionId() != null ? c.getFpTransactionId() : c.getMerchantTransactionId(),
+                        svc,
+                        CAT_CMS,
+                        c.getAmount(),
+                        normalizeStatus(c.getInternalStatus()),
+                        scopedUsers.get(u.getId()),
+                        c.getBcLoginId(),
+                        c.getRemarks() != null ? c.getRemarks() : c.getErrorMessage(),
+                        created
+                ));
+            }
+            if (hasDateRange) {
+                List<UUID> cmsLinked = cmsRepository.findLinkedTxnIdsForUsers(userIds);
+                if (cmsLinked != null) linkedTxnIds.addAll(cmsLinked);
+            }
+        }
+
+        // 7. UPI CASH (deduplicate linked core Txn rows)
+        boolean fetchUpiCash = upiCashRepository != null
+                && ("ALL".equals(reqCat) || CAT_OTHER.equals(reqCat))
+                && (allowAll || allowedCategories.contains(CAT_OTHER));
+        if (fetchUpiCash) {
+            List<FingpayUpiCashTransaction> upiList = hasDateRange
+                    ? upiCashRepository.findForScopedUsersBetween(userIds, effStart, effEnd)
+                    : upiCashRepository.findForScopedUsers(userIds);
+            for (FingpayUpiCashTransaction uc : upiList) {
+                if (uc.getTxn() != null && uc.getTxn().getId() != null) {
+                    linkedTxnIds.add(uc.getTxn().getId());
+                }
+                User u = uc.getUser();
+                if (u == null || !scopedUsers.containsKey(u.getId())) continue;
+                Instant created = uc.getCreatedAt();
+                if (!withinDateRange(created, startInstant, endInstant)) continue;
+                collected.add(buildItem(
+                        uc.getPartnerRequestId(),
+                        uc.getFpTransactionId() != null ? uc.getFpTransactionId() : uc.getPartnerRequestId(),
+                        "UPI_CASH_WITHDRAWAL",
+                        CAT_OTHER,
+                        uc.getAmount(),
+                        normalizeStatus(uc.getInternalStatus()),
+                        scopedUsers.get(u.getId()),
+                        uc.getPayerVpa() != null ? uc.getPayerVpa() : uc.getBcLoginId(),
+                        uc.getRemarks() != null ? uc.getRemarks() : uc.getResponseMessage(),
+                        created
+                ));
+            }
+            if (hasDateRange) {
+                List<UUID> upiLinked = upiCashRepository.findLinkedTxnIdsForUsers(userIds);
+                if (upiLinked != null) linkedTxnIds.addAll(upiLinked);
+            }
+        }
+
+        // 8. GENERIC TXN TABLE (avoid double counting rows linked from BBPS/CMS/UPI-Cash)
         List<Txn> txnList = hasDateRange
                 ? txnRepository.findForScopedUsersBetween(userIds, effStart, effEnd)
                 : txnRepository.findForScopedUsers(userIds);
         for (Txn t : txnList) {
-            if (t.getId() != null && bbpsLinkedTxnIds.contains(t.getId())) continue;
+            if (t.getId() != null && linkedTxnIds.contains(t.getId())) continue;
             User u = t.getUser();
             if (u == null || !scopedUsers.containsKey(u.getId())) continue;
             Instant created = t.getCreatedAt();
@@ -258,14 +472,180 @@ public class EmployeeMetricsService {
             ));
         }
 
-        // Apply status and search filters uniformly
         List<EmployeeDtos.ScopedTransactionItem> filtered = collected.stream()
                 .filter(item -> reqStatus == null || "ALL".equals(reqStatus) || item.status().equalsIgnoreCase(reqStatus))
                 .filter(item -> matchesSearch(item, cleanSearch))
                 .sorted(Comparator.comparing(EmployeeDtos.ScopedTransactionItem::createdAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
 
-        return aggregateItems(filtered, scopedUsers.values(), startInstant, endInstant);
+        return new CollectedData(filtered, payoutCharges);
+    }
+
+    private Map<String, Boolean> resolveCardPermissions(Set<String> allowedCategories, boolean canViewTxnMetrics) {
+        Map<String, Boolean> map = new LinkedHashMap<>();
+        boolean allowAll = allowedCategories == null;
+        map.put("AEPS", canViewTxnMetrics && (allowAll || allowedCategories.contains(CAT_AEPS)));
+        map.put("PAYOUT", canViewTxnMetrics && (allowAll || allowedCategories.contains(CAT_PAYOUT)));
+        map.put("CMS", canViewTxnMetrics && (allowAll || allowedCategories.contains(CAT_CMS)));
+        map.put("DMT", canViewTxnMetrics && (allowAll || allowedCategories.contains(CAT_DMT)));
+        map.put("BHARAT_CONNECT", canViewTxnMetrics && (allowAll || allowedCategories.contains(CAT_BBPS)));
+        map.put("OTHER", canViewTxnMetrics && (allowAll
+                || allowedCategories.contains(CAT_OTHER)
+                || allowedCategories.contains(CAT_RECHARGE)
+                || allowedCategories.contains(CAT_WALLET)));
+        return map;
+    }
+
+    private Map<String, BigDecimal> fetchCommissionMap(Set<UUID> userIds, Instant start, Instant end) {
+        if (commissionRepository == null || userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, BigDecimal> byCard = new HashMap<>();
+        List<Object[]> rows = commissionRepository.sumScopedCommissionByServiceBetween(userIds, start, end);
+        if (rows == null) return byCard;
+        for (Object[] row : rows) {
+            if (row == null || row.length < 3) continue;
+            String serviceType = row[0] != null ? row[0].toString() : "";
+            String bbpsCategory = row[1] != null ? row[1].toString() : "";
+            BigDecimal sum = row[2] instanceof BigDecimal bd
+                    ? bd
+                    : (row[2] instanceof Number n ? BigDecimal.valueOf(n.doubleValue()) : BigDecimal.ZERO);
+            String cardKey = mapCommissionToCardKey(serviceType, bbpsCategory);
+            byCard.merge(cardKey, sum, BigDecimal::add);
+        }
+        return byCard;
+    }
+
+    private List<EmployeeDtos.ServiceCardStats> buildServiceCards(
+            List<EmployeeDtos.ScopedTransactionItem> filteredItems,
+            List<EmployeeDtos.ScopedTransactionItem> liveMonthItems,
+            Map<String, BigDecimal> payoutChargesByOrderId,
+            Map<String, BigDecimal> todayCommMap,
+            Map<String, BigDecimal> monthCommMap,
+            Instant todayStart,
+            Instant todayEnd,
+            Instant monthStart,
+            Map<String, Boolean> cardAllowed,
+            boolean showAmounts
+    ) {
+        List<String[]> specs = List.of(
+                new String[]{"AEPS", "AEPS Banking", "false"},
+                new String[]{"PAYOUT", "Payout", "true"},
+                new String[]{"CMS", "CMS Collections", "false"},
+                new String[]{"DMT", "Money Transfer (DMT)", "false"},
+                new String[]{"BHARAT_CONNECT", "Bharat Connect", "false"},
+                new String[]{"OTHER", "Other Services", "false"}
+        );
+
+        Map<String, long[]> filteredCounts = new HashMap<>();
+        Map<String, BigDecimal> filteredAmounts = new HashMap<>();
+        for (EmployeeDtos.ScopedTransactionItem item : filteredItems) {
+            String key = mapCategoryToServiceCardKey(item.category());
+            long[] arr = filteredCounts.computeIfAbsent(key, k -> new long[4]);
+            arr[0]++;
+            if ("SUCCESS".equals(item.status())) {
+                arr[1]++;
+                BigDecimal amt = item.amount() != null ? item.amount() : BigDecimal.ZERO;
+                filteredAmounts.merge(key, amt, BigDecimal::add);
+            } else if ("PENDING".equals(item.status())) {
+                arr[2]++;
+            } else {
+                arr[3]++;
+            }
+        }
+
+        Map<String, long[]> liveCounts = new HashMap<>();
+        Map<String, BigDecimal> todayAmtMap = new HashMap<>();
+        Map<String, BigDecimal> monthlyAmtMap = new HashMap<>();
+        BigDecimal payoutTodayCharge = BigDecimal.ZERO;
+        BigDecimal payoutMonthlyCharge = BigDecimal.ZERO;
+
+        for (EmployeeDtos.ScopedTransactionItem item : liveMonthItems) {
+            Instant created = item.createdAt();
+            if (created == null || created.isBefore(monthStart) || created.isAfter(todayEnd)) continue;
+            String key = mapCategoryToServiceCardKey(item.category());
+            long[] arr = liveCounts.computeIfAbsent(key, k -> new long[2]); // [0]=todayTxn, [1]=monthlyTxn
+            boolean isToday = !created.isBefore(todayStart) && !created.isAfter(todayEnd);
+            arr[1]++;
+            if (isToday) arr[0]++;
+
+            if ("SUCCESS".equals(item.status()) && showAmounts) {
+                BigDecimal amt = item.amount() != null ? item.amount() : BigDecimal.ZERO;
+                monthlyAmtMap.merge(key, amt, BigDecimal::add);
+                if (isToday) todayAmtMap.merge(key, amt, BigDecimal::add);
+            }
+
+            if ("PAYOUT".equals(key) && showAmounts) {
+                BigDecimal charge = payoutChargesByOrderId.getOrDefault(item.id(), BigDecimal.ZERO);
+                payoutMonthlyCharge = payoutMonthlyCharge.add(charge);
+                if (isToday) payoutTodayCharge = payoutTodayCharge.add(charge);
+            }
+        }
+
+        List<EmployeeDtos.ServiceCardStats> result = new ArrayList<>(specs.size());
+        for (String[] spec : specs) {
+            String key = spec[0];
+            String label = spec[1];
+            boolean chargesBased = Boolean.parseBoolean(spec[2]);
+            boolean allowed = Boolean.TRUE.equals(cardAllowed.getOrDefault(key, false));
+            if (!allowed) {
+                result.add(new EmployeeDtos.ServiceCardStats(
+                        key, label, false, false, chargesBased,
+                        0, BigDecimal.ZERO, BigDecimal.ZERO,
+                        0, BigDecimal.ZERO, BigDecimal.ZERO,
+                        0, 0, 0, 0, BigDecimal.ZERO
+                ));
+                continue;
+            }
+            long[] lArr = liveCounts.getOrDefault(key, new long[2]);
+            long[] fArr = filteredCounts.getOrDefault(key, new long[4]);
+            BigDecimal tComm = !showAmounts ? BigDecimal.ZERO
+                    : (chargesBased ? payoutTodayCharge : todayCommMap.getOrDefault(key, BigDecimal.ZERO));
+            BigDecimal mComm = !showAmounts ? BigDecimal.ZERO
+                    : (chargesBased ? payoutMonthlyCharge : monthCommMap.getOrDefault(key, BigDecimal.ZERO));
+            result.add(new EmployeeDtos.ServiceCardStats(
+                    key,
+                    label,
+                    true,
+                    showAmounts,
+                    chargesBased,
+                    lArr[0],
+                    showAmounts ? todayAmtMap.getOrDefault(key, BigDecimal.ZERO) : BigDecimal.ZERO,
+                    tComm,
+                    lArr[1],
+                    showAmounts ? monthlyAmtMap.getOrDefault(key, BigDecimal.ZERO) : BigDecimal.ZERO,
+                    mComm,
+                    fArr[0],
+                    fArr[1],
+                    fArr[2],
+                    fArr[3],
+                    showAmounts ? filteredAmounts.getOrDefault(key, BigDecimal.ZERO) : BigDecimal.ZERO
+            ));
+        }
+        return result;
+    }
+
+    public static String mapCategoryToServiceCardKey(String category) {
+        if (category == null) return "OTHER";
+        return switch (category.trim().toUpperCase(Locale.ROOT)) {
+            case CAT_AEPS -> "AEPS";
+            case CAT_PAYOUT -> "PAYOUT";
+            case CAT_CMS -> "CMS";
+            case CAT_DMT -> "DMT";
+            case CAT_BBPS -> "BHARAT_CONNECT";
+            default -> "OTHER";
+        };
+    }
+
+    private String mapCommissionToCardKey(String serviceType, String bbpsCategory) {
+        String st = serviceType != null ? serviceType.trim().toUpperCase(Locale.ROOT) : "";
+        String cat = bbpsCategory != null ? bbpsCategory.trim().toUpperCase(Locale.ROOT) : "";
+        if (st.contains("BBPS") || st.contains("BHARAT") || !cat.isEmpty()) return "BHARAT_CONNECT";
+        if (st.contains("AEPS") || st.contains("MINI_STATEMENT") || st.contains("CASH_WITHDRAWAL") || st.contains("MATM")) return "AEPS";
+        if (st.contains("CMS")) return "CMS";
+        if (st.contains("DMT") || (st.contains("TRANSFER") && !st.contains("WALLET"))) return "DMT";
+        if (st.contains("PAYOUT")) return "PAYOUT";
+        return "OTHER";
     }
 
     @Transactional(readOnly = true)
@@ -303,7 +683,7 @@ public class EmployeeMetricsService {
 
         for (User u : scopedUsers) {
             if (u.getCreatedAt() != null && withinDateRange(u.getCreatedAt(), startInstant, endInstant)) {
-                String d = DATE_FMT.format(u.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDate());
+                String d = DATE_FMT.format(u.getCreatedAt().atZone(IST).toLocalDate());
                 dailyOnboarded.merge(d, 1L, Long::sum);
                 dailyCounts.putIfAbsent(d, new long[4]);
                 dailyVolume.putIfAbsent(d, BigDecimal.ZERO);
@@ -337,7 +717,7 @@ public class EmployeeMetricsService {
             }
 
             if (item.createdAt() != null) {
-                String day = DATE_FMT.format(item.createdAt().atZone(ZoneId.systemDefault()).toLocalDate());
+                String day = DATE_FMT.format(item.createdAt().atZone(IST).toLocalDate());
                 long[] dArr = dailyCounts.computeIfAbsent(day, k -> new long[4]);
                 dArr[0]++;
                 if (isSuccess) {
@@ -420,8 +800,10 @@ public class EmployeeMetricsService {
         String upper = serviceType.trim().toUpperCase(Locale.ROOT);
         if (upper.contains("AEPS") || upper.contains("MATM")) return CAT_AEPS;
         if (upper.contains("RECHARGE") || "MR".equals(upper) || "DH".equals(upper)) return CAT_RECHARGE;
-        if (upper.contains("BBPS") || upper.contains("CREDIT_CARD") || upper.contains("BILL")) return CAT_BBPS;
-        if (upper.contains("PAYOUT") || upper.contains("DMT") || upper.contains("MOVE_TO_BANK")) return CAT_PAYOUT;
+        if (upper.contains("BBPS") || upper.contains("BHARAT") || upper.contains("CREDIT_CARD") || upper.contains("BILL")) return CAT_BBPS;
+        if (upper.contains("CMS")) return CAT_CMS;
+        if (upper.contains("DMT") || "TRANSFER".equals(upper) || (upper.contains("TRANSFER") && !upper.contains("WALLET"))) return CAT_DMT;
+        if (upper.contains("PAYOUT") || upper.contains("MOVE_TO_BANK")) return CAT_PAYOUT;
         if (upper.contains("WALLET")) return CAT_WALLET;
         return CAT_OTHER;
     }
@@ -432,7 +814,8 @@ public class EmployeeMetricsService {
         if ("SUCCESS".equals(u) || "COMPLETED".equals(u) || "APPROVED".equals(u) || "SETTLED".equals(u)) {
             return "SUCCESS";
         }
-        if ("PENDING".equals(u) || "INITIATED".equals(u) || "PROCESSING".equals(u) || "IN_PROGRESS".equals(u)) {
+        if ("PENDING".equals(u) || "INITIATED".equals(u) || "PROCESSING".equals(u)
+                || "IN_PROGRESS".equals(u) || "QR_GENERATED".equals(u)) {
             return "PENDING";
         }
         return "FAILED";
@@ -487,7 +870,7 @@ public class EmployeeMetricsService {
         if (raw == null || raw.isBlank()) return null;
         try {
             LocalDate d = LocalDate.parse(raw.trim().substring(0, 10));
-            return d.atStartOfDay(ZoneId.systemDefault()).toInstant();
+            return d.atStartOfDay(IST).toInstant();
         } catch (Exception e) {
             return null;
         }
@@ -497,7 +880,7 @@ public class EmployeeMetricsService {
         if (raw == null || raw.isBlank()) return null;
         try {
             LocalDate d = LocalDate.parse(raw.trim().substring(0, 10));
-            return d.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusMillis(1);
+            return d.plusDays(1).atStartOfDay(IST).toInstant().minusMillis(1);
         } catch (Exception e) {
             return null;
         }

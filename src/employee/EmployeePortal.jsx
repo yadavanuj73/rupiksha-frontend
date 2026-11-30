@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import * as XLSX from 'xlsx';
 import { employeeAuthService, employeePortalService } from '../services/employeeApiService';
 import EmployeeOnboardTab from './EmployeeOnboardTab';
+import EmployeeDashboardTab from './EmployeeDashboardTab';
 import mainLogo from '../assets/logo rupiksha transprent.png';
 
 const getEmployeeInitials = (emp) => {
@@ -423,6 +424,8 @@ export default function EmployeePortal({ initialEmployee = null }) {
     if (permissionsSet.has('VIEW_RECHARGE_TRANSACTIONS') || permissionsSet.has('VIEW_TRANSACTIONS')) cats.push({ value: 'RECHARGE', label: 'Recharge' });
     if (permissionsSet.has('VIEW_BBPS_TRANSACTIONS') || permissionsSet.has('VIEW_TRANSACTIONS')) cats.push({ value: 'BBPS', label: 'BBPS' });
     if (permissionsSet.has('VIEW_PAYOUT_TRANSACTIONS') || permissionsSet.has('VIEW_TRANSACTIONS')) cats.push({ value: 'PAYOUT', label: 'Payout' });
+    if (permissionsSet.has('VIEW_PAYOUT_TRANSACTIONS') || permissionsSet.has('VIEW_TRANSACTIONS')) cats.push({ value: 'DMT', label: 'Money Transfer (DMT)' });
+    if (permissionsSet.has('VIEW_TRANSACTIONS') || permissionsSet.has('VIEW_TRANSACTION_METRICS') || permissionsSet.has('VIEW_SALES_METRICS')) cats.push({ value: 'CMS', label: 'CMS Collections' });
     if (permissionsSet.has('VIEW_WALLET_TRANSACTIONS') || permissionsSet.has('VIEW_TRANSACTIONS')) cats.push({ value: 'WALLET', label: 'Wallet' });
     return cats;
   }, [permissionsSet]);
@@ -748,90 +751,26 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
           {/* OVERVIEW DASHBOARD */}
           {activeTab === 'dashboard' && canViewDashboard && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <KpiCard label="Total Scoped Users" value={dashboard?.totalUsers ?? 0} sub={`Direct Onboarded: ${dashboard?.directUsersOnboarded ?? 0}`} />
-                <KpiCard
-                  label="Partner Mix (R / D / SD)"
-                  value={`${dashboard?.totalRetailers ?? 0} / ${dashboard?.totalDistributors ?? 0} / ${dashboard?.totalSuperDistributors ?? 0}`}
-                  sub={`Subordinate Employees: ${dashboard?.totalSubordinateEmployees ?? 0}`}
-                />
-                <KpiCard
-                  label="Total Transactions"
-                  value={dashboard?.totalTransactions ?? 0}
-                  sub={`Success: ${dashboard?.successTransactions ?? 0} · Pending: ${dashboard?.pendingTransactions ?? 0} · Failed: ${dashboard?.failedTransactions ?? 0}`}
-                />
-                <KpiCard
-                  label="Total Transaction Volume"
-                  value={formatCurrency(dashboard?.totalVolume ?? 0)}
-                  sub="Calculated from live database records"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-0 overflow-hidden">
-                  <h3 className="text-sm font-extrabold text-slate-900 mb-4">Service-Wise Volume &amp; Counts</h3>
-                  {dashboard?.serviceBreakdown?.length > 0 ? (
-                    <div className="h-64 min-w-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={dashboard.serviceBreakdown}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="service" tick={{ fontSize: 12, fill: '#334155' }} />
-                          <YAxis tick={{ fontSize: 12, fill: '#334155' }} />
-                          <Tooltip />
-                          <Bar dataKey="totalCount" name="Total Txns" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-                          <Bar dataKey="successCount" name="Success" fill="#10b981" radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  ) : (
-                    <EmptyState message="No service transactions recorded in your assigned scope yet." />
-                  )}
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-0 overflow-hidden">
-                  <h3 className="text-sm font-extrabold text-slate-900 mb-4">Date-Wise Performance Trend</h3>
-                  {dashboard?.dailyTrend?.length > 0 ? (
-                    <div className="h-64 min-w-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={dashboard.dailyTrend}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#334155' }} />
-                          <YAxis tick={{ fontSize: 11, fill: '#334155' }} />
-                          <Tooltip />
-                          <Area type="monotone" dataKey="totalVolume" name="Volume (INR)" stroke="#4f46e5" fill="#e0e7ff" />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  ) : (
-                    <EmptyState message="No daily performance data available yet." />
-                  )}
-                </div>
-              </div>
-
-              {permissionsSet.has('VIEW_TRANSACTIONS') && (
-                <div className="bg-white border border-slate-200 rounded-2xl p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-extrabold text-slate-900">Recent Scoped Transactions</h3>
-                    <button
-                      onClick={() => setActiveTab('transactions')}
-                      className="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
-                    >
-                      View Full Ledger
-                    </button>
-                  </div>
-                  {dashboard?.recentTransactions?.length > 0 ? (
-                    <TransactionTable
-                      rows={dashboard.recentTransactions}
-                      canViewDetails={permissionsSet.has('VIEW_TRANSACTION_DETAILS')}
-                      onSelect={handleOpenTxDetail}
-                    />
-                  ) : (
-                    <EmptyState message="No recent transactions found in your scope." />
-                  )}
-                </div>
-              )}
-            </div>
+            <EmployeeDashboardTab
+              dashboard={dashboard}
+              designationLabel={designationLabel}
+              territoryText={territoryText}
+              permissionsSet={permissionsSet}
+              loadingTab={loadingTab}
+              fromDate={fromDate}
+              toDate={toDate}
+              onClearDates={() => {
+                setFromDate('');
+                setToDate('');
+              }}
+              onNavigateTab={setActiveTab}
+              onOpenTxDetail={handleOpenTxDetail}
+              formatCurrency={formatCurrency}
+              formatDateTime={formatDateTime}
+              TransactionTable={TransactionTable}
+              StatusBadge={StatusBadge}
+              EmptyState={EmptyState}
+            />
           )}
 
           {/* SCOPED MEMBERS (READ-ONLY) */}
