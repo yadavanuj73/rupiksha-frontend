@@ -3,12 +3,12 @@ import {
   Shield, Plus, X, Save, CheckCircle2, MapPin, Activity,
   RefreshCcw, Users, TrendingUp, Eye, Search, Mail, Phone,
   Lock, KeyRound, UserCheck, AlertCircle, BarChart3, History,
-  Check, Ban, Power, ChevronRight
+  Check, Ban, Power, ChevronRight, LogIn, Edit3
 } from 'lucide-react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area
 } from 'recharts';
-import { adminEmployeeService } from '../../services/employeeApiService';
+import { adminEmployeeService, employeeAuthService } from '../../services/employeeApiService';
 
 const ROLE_META = {
   NATIONAL_HEADER: {
@@ -93,6 +93,7 @@ export default function EmployeeManager() {
   const [permPreview, setPermPreview] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [loggingInEmployeeId, setLoggingInEmployeeId] = useState(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -369,6 +370,87 @@ export default function EmployeeManager() {
     }
   };
 
+  const handleDirectEmployeeLogin = async (emp) => {
+    if (!emp?.id) return;
+    if (emp.status !== 'ACTIVE') {
+      setBanner({
+        type: 'error',
+        text: `Cannot login as ${String(emp.status || 'inactive').toLowerCase()} employee. Activate the account first.`,
+      });
+      return;
+    }
+
+    setBanner(null);
+    setLoggingInEmployeeId(emp.id);
+    let portalTab = null;
+    let handoffKey = null;
+
+    try {
+      portalTab = window.open('about:blank', '_blank');
+      if (portalTab && portalTab.document) {
+        portalTab.document.title = `Signing in as ${emp.fullName || emp.employeeCode}...`;
+      }
+    } catch {
+      portalTab = null;
+    }
+
+    try {
+      const res = await adminEmployeeService.impersonateEmployee(emp.id);
+      handoffKey = employeeAuthService.createImpersonationHandoff(res);
+      const targetUrl = `${window.location.origin}/employee/dashboard?_emp_imp=${encodeURIComponent(handoffKey)}`;
+
+      if (portalTab && !portalTab.closed) {
+        portalTab.location.replace(targetUrl);
+        try {
+          portalTab.opener = null;
+        } catch {
+          // Ignore cross-window opener assignment errors
+        }
+        setBanner({
+          type: 'success',
+          text: `Opened Employee Portal for ${emp.fullName} (${emp.employeeCode}) in a new tab.`,
+        });
+      } else {
+        const retryTab = window.open(targetUrl, '_blank');
+        if (retryTab) {
+          try {
+            retryTab.opener = null;
+          } catch {
+            // Ignore cross-window opener assignment errors
+          }
+          setBanner({
+            type: 'success',
+            text: `Opened Employee Portal for ${emp.fullName} (${emp.employeeCode}) in a new tab.`,
+          });
+        } else {
+          employeeAuthService.removeImpersonationHandoff(handoffKey);
+          setBanner({
+            type: 'error',
+            text: 'Popup blocked by browser. Please allow popups for this site and click Login again.',
+          });
+        }
+      }
+
+      adminEmployeeService.getAuditLogs().then((logs) => {
+        if (Array.isArray(logs)) setAuditLogs(logs);
+      }).catch(() => {});
+    } catch (err) {
+      if (handoffKey) {
+        employeeAuthService.removeImpersonationHandoff(handoffKey);
+      }
+      if (portalTab && !portalTab.closed) {
+        try {
+          portalTab.close();
+        } catch {
+          // Ignore window close errors
+        }
+      }
+      setBanner({ type: 'error', text: err?.message || 'Unable to log in as employee.' });
+    } finally {
+      setLoggingInEmployeeId(null);
+    }
+  };
+
   const filteredEmployees = useMemo(() => {
     const q = search.trim().toLowerCase();
     return employees.filter((e) => {
@@ -416,7 +498,7 @@ export default function EmployeeManager() {
   }, [zoneCatalog.allStates, stateSearch]);
 
   return (
-    <div className="space-y-6 text-slate-900 font-['Inter',sans-serif]">
+    <div className="space-y-6 text-slate-900 text-left font-['Inter',sans-serif]">
       {/* Header Bar */}
       <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 flex flex-nowrap items-center justify-between gap-3">
         <h2 className="text-base sm:text-xl font-extrabold text-slate-900 flex items-center gap-2.5 min-w-0 truncate">
@@ -572,92 +654,133 @@ export default function EmployeeManager() {
               <table className="w-full text-left text-sm border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase text-slate-600">
-                    <th className="py-3.5 px-4">Employee</th>
-                    <th className="py-3.5 px-4">Role &amp; Manager</th>
-                    <th className="py-3.5 px-4">Geographical Scope</th>
-                    <th className="py-3.5 px-4">Permissions</th>
-                    <th className="py-3.5 px-4">Status &amp; Login</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                    <th className="py-3.5 px-4 text-left align-middle">Employee</th>
+                    <th className="py-3.5 px-4 text-left align-middle">Role &amp; Manager</th>
+                    <th className="py-3.5 px-4 text-left align-middle">Geographical Scope</th>
+                    <th className="py-3.5 px-4 text-left align-middle">Permissions</th>
+                    <th className="py-3.5 px-4 text-left align-middle">Status &amp; Login</th>
+                    <th className="py-3.5 px-4 text-left align-middle">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredEmployees.map((emp) => {
                     const roleMeta = ROLE_META[emp.role] || { label: emp.role, badge: 'bg-slate-100 text-slate-800 border-slate-200' };
+                    const isLoggingIn = loggingInEmployeeId === emp.id;
                     return (
                       <tr key={emp.id} className="hover:bg-slate-50/70">
-                        <td className="py-3.5 px-4">
-                          <div className="font-bold text-slate-900">{emp.fullName}</div>
-                          <div className="text-xs font-mono text-indigo-700 font-semibold">{emp.employeeCode} · @{emp.username}</div>
-                          <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-2">
-                            <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3" /> {emp.mobile}</span>
-                            <span className="inline-flex items-center gap-1"><Mail className="w-3 h-3" /> {emp.email}</span>
+                        <td className="py-3.5 px-4 text-left align-top">
+                          <div className="flex flex-col items-start text-left">
+                            <div className="font-bold text-slate-900 text-left">{emp.fullName}</div>
+                            <div className="text-xs font-mono text-indigo-700 font-semibold text-left">
+                              {emp.employeeCode} · @{emp.username}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-1 flex flex-col items-start gap-0.5 text-left">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Phone className="w-3 h-3 shrink-0" /> {emp.mobile}
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 break-all">
+                                <Mail className="w-3 h-3 shrink-0" /> {emp.email}
+                              </span>
+                            </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold border ${roleMeta.badge}`}>
-                            {roleMeta.label}
-                          </span>
-                          <div className="text-xs text-slate-600 mt-1">
-                            Reports to: <span className="font-semibold">{emp.reportingManagerName || 'Admin'}</span>
+                        <td className="py-3.5 px-4 text-left align-top">
+                          <div className="flex flex-col items-start text-left gap-1.5">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap ${roleMeta.badge}`}>
+                              {roleMeta.label}
+                            </span>
+                            <div className="text-xs text-slate-600 text-left">
+                              Reports to: <span className="font-semibold">{emp.reportingManagerName || 'Admin'}</span>
+                            </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-xs text-slate-700 max-w-xs">
-                          <div className="inline-flex items-start gap-1 font-semibold">
+                        <td className="py-3.5 px-4 text-left align-top text-xs text-slate-700 max-w-xs">
+                          <div className="flex items-start justify-start gap-1.5 font-semibold text-left">
                             <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
                             <span>{emp.territoryLabel || 'Unassigned'}</span>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-xs">
-                          <span className="font-bold text-slate-800">{(emp.permissions || []).length}</span> granted
-                          <div>
+                        <td className="py-3.5 px-4 text-left align-top text-xs">
+                          <div className="flex flex-col items-start text-left">
+                            <div>
+                              <span className="font-bold text-slate-800">{(emp.permissions || []).length}</span> granted
+                            </div>
                             <button
+                              type="button"
                               onClick={() => openPermissionPreview(emp.id)}
-                              className="text-[11px] font-bold text-indigo-600 hover:underline mt-0.5 cursor-pointer"
+                              className="text-left text-[11px] font-bold text-indigo-600 hover:underline mt-1 cursor-pointer whitespace-nowrap"
                             >
                               Preview Access
                             </button>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold border ${STATUS_BADGE[emp.status] || STATUS_BADGE.INACTIVE}`}>
-                            {emp.status}
-                          </span>
-                          <div className="text-[11px] text-slate-500 mt-1">Last login: {formatDateTime(emp.lastLoginAt)}</div>
+                        <td className="py-3.5 px-4 text-left align-top">
+                          <div className="flex flex-col items-start text-left">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap ${STATUS_BADGE[emp.status] || STATUS_BADGE.INACTIVE}`}>
+                              {emp.status}
+                            </span>
+                            <div className="text-[11px] text-slate-500 mt-1.5 text-left">
+                              Last login: {formatDateTime(emp.lastLoginAt)}
+                            </div>
+                          </div>
                         </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        <td className="py-3.5 px-4 text-left align-top">
+                          <div className="flex flex-col items-stretch gap-1.5 w-fit min-w-[158px]">
                             <button
+                              type="button"
+                              onClick={() => handleDirectEmployeeLogin(emp)}
+                              disabled={emp.status !== 'ACTIVE' || isLoggingIn}
+                              title={
+                                emp.status !== 'ACTIVE'
+                                  ? 'Activate employee account before logging in'
+                                  : `Direct login to ${emp.fullName} (${emp.employeeCode})`
+                              }
+                              className="w-full inline-flex items-center justify-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-700 text-xs font-semibold text-left whitespace-nowrap cursor-pointer transition"
+                            >
+                              <LogIn className="w-3.5 h-3.5 shrink-0" />
+                              <span>{isLoggingIn ? 'Logging in...' : 'Login'}</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => openEditModal(emp)}
-                              className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+                              className="w-full inline-flex items-center justify-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold text-left whitespace-nowrap cursor-pointer transition"
                             >
-                              Edit / Perms
+                              <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                              <span>Edit / Perms</span>
                             </button>
                             <button
-                              onClick={() => openPerformanceDetail(emp.id)}
-                              className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer"
-                            >
-                              Performance
-                            </button>
-                            <button
+                              type="button"
                               onClick={() => { setResetTarget(emp); setNewPasswordInput(''); }}
-                              className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold cursor-pointer"
-                              title="Reset Password"
+                              className="w-full inline-flex items-center justify-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold text-left whitespace-nowrap cursor-pointer transition"
                             >
-                              <KeyRound className="w-3.5 h-3.5 inline" />
+                              <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                              <span>Change Password</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openPerformanceDetail(emp.id)}
+                              className="w-full inline-flex items-center justify-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold text-left whitespace-nowrap cursor-pointer transition"
+                            >
+                              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                              <span>Performance</span>
                             </button>
                             {emp.status === 'ACTIVE' ? (
                               <button
+                                type="button"
                                 onClick={() => handleStatusChange(emp, 'SUSPENDED')}
-                                className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+                                className="w-full inline-flex items-center justify-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold text-left whitespace-nowrap cursor-pointer transition"
                               >
-                                Suspend
+                                <Ban className="w-3.5 h-3.5 shrink-0" />
+                                <span>Suspend</span>
                               </button>
                             ) : (
                               <button
+                                type="button"
                                 onClick={() => handleStatusChange(emp, 'ACTIVE')}
-                                className="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold cursor-pointer"
+                                className="w-full inline-flex items-center justify-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold text-left whitespace-nowrap cursor-pointer transition"
                               >
-                                Activate
+                                <Power className="w-3.5 h-3.5 shrink-0" />
+                                <span>Activate</span>
                               </button>
                             )}
                           </div>
@@ -1250,7 +1373,7 @@ export default function EmployeeManager() {
                   Read-Only Permission Preview · {permPreview.employee?.fullName}
                 </h3>
                 <p className="text-xs text-slate-600">
-                  {permPreview.employee?.employeeCode} ({permPreview.employee?.roleDisplayName}) — Preview only; Admin does not impersonate employee sessions.
+                  {permPreview.employee?.employeeCode} ({permPreview.employee?.roleDisplayName}) — Read-only permission matrix preview.
                 </p>
               </div>
               <button onClick={() => setPermPreview(null)} className="p-1.5 rounded-lg hover:bg-slate-100">
@@ -1283,7 +1406,7 @@ export default function EmployeeManager() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-base font-extrabold text-slate-900">Reset Employee Password</h3>
+              <h3 className="text-base font-extrabold text-slate-900">Change Employee Password</h3>
               <button onClick={() => setResetTarget(null)} className="p-1.5 rounded-lg hover:bg-slate-100">
                 <X className="w-5 h-5 text-slate-600" />
               </button>

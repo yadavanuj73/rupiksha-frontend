@@ -164,4 +164,49 @@ class EmployeeControllersSecurityTest {
         assertFalse(json.contains("accessToken"));
         assertFalse(json.contains("refreshToken"));
     }
+
+    @Test
+    void adminImpersonateEndpointReturnsTokenWithoutExposingSecretsOrRefreshToken() throws Exception {
+        AdminEmployeeService adminService = mock(AdminEmployeeService.class);
+        EmployeePermissionService permService = mock(EmployeePermissionService.class);
+        EmployeeScopeService scopeService = mock(EmployeeScopeService.class);
+
+        AdminEmployeeController controller = new AdminEmployeeController(adminService, permService, scopeService);
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .build();
+
+        UUID empId = UUID.randomUUID();
+        EmployeeDtos.EmployeeProfileView view = new EmployeeDtos.EmployeeProfileView(
+                empId.toString(), "EMP-001", "anuj001", "Anuj Yadav",
+                "7292987918", "anuj@rupiksha.in", "Delhi", "REGIONAL_HEADER", "Zonal Head",
+                "ACTIVE", null, "Admin", "ADMIN", "North Zone",
+                List.of(), List.of("VIEW_DASHBOARD"), null, null, null
+        );
+        when(adminService.impersonateEmployee(any(), any(), any(), any())).thenReturn(
+                new EmployeeDtos.EmployeeImpersonateResponse("imp-jwt-token", "Bearer", 1800, true, "admin", view)
+        );
+
+        JwtPrincipal adminPrincipal = new JwtPrincipal(UUID.randomUUID().toString(), "admin", List.of("ADMIN"));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(adminPrincipal, null, List.of())
+        );
+
+        try {
+            MvcResult result = mockMvc.perform(post("/api/v1/admin/employees/" + empId + "/impersonate"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.impersonated").value(true))
+                    .andExpect(jsonPath("$.impersonatedBy").value("admin"))
+                    .andExpect(jsonPath("$.accessToken").value("imp-jwt-token"))
+                    .andExpect(jsonPath("$.employee.employeeCode").value("EMP-001"))
+                    .andReturn();
+
+            String body = result.getResponse().getContentAsString();
+            assertFalse(body.contains("passwordHash"));
+            assertFalse(body.contains("refreshToken"));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
 }

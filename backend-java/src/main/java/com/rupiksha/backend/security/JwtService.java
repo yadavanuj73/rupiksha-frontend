@@ -45,6 +45,29 @@ public class JwtService {
     }
 
     public String createEmployeeAccessToken(UUID employeeId, String username, String employeeRole, Integer sessionVersion) {
+        return createEmployeeAccessToken(employeeId, username, employeeRole, sessionVersion, false, null, null);
+    }
+
+    public String createEmployeeImpersonationAccessToken(
+            UUID employeeId,
+            String username,
+            String employeeRole,
+            Integer sessionVersion,
+            String adminUserId,
+            String adminUsername
+    ) {
+        return createEmployeeAccessToken(employeeId, username, employeeRole, sessionVersion, true, adminUserId, adminUsername);
+    }
+
+    private String createEmployeeAccessToken(
+            UUID employeeId,
+            String username,
+            String employeeRole,
+            Integer sessionVersion,
+            boolean impersonated,
+            String adminUserId,
+            String adminUsername
+    ) {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(appProperties.jwt().accessTokenMinutes() * 60);
         List<String> roles = List.of("EMPLOYEE", employeeRole);
@@ -59,6 +82,15 @@ public class JwtService {
                 .expiration(Date.from(exp));
         if (sessionVersion != null) {
             builder.claim("employee_session_version", sessionVersion);
+        }
+        if (impersonated) {
+            builder.claim("impersonated", true);
+            if (adminUserId != null && !adminUserId.isBlank()) {
+                builder.claim("impersonated_by_id", adminUserId);
+            }
+            if (adminUsername != null && !adminUsername.isBlank()) {
+                builder.claim("impersonated_by_username", adminUsername);
+            }
         }
         return builder.signWith(secretKey).compact();
     }

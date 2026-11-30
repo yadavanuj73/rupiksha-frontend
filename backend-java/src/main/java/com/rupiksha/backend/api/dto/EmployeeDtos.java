@@ -57,6 +57,15 @@ public class EmployeeDtos {
             EmployeeProfileView employee
     ) {}
 
+    public record EmployeeImpersonateResponse(
+            String accessToken,
+            String tokenType,
+            long expiresInSeconds,
+            boolean impersonated,
+            String impersonatedBy,
+            EmployeeProfileView employee
+    ) {}
+
     public record CreateEmployeeRequest(
             @NotBlank @Size(min = 3, max = 40) String employeeCode,
             @NotBlank @Size(min = 3, max = 80) String username,

@@ -267,6 +267,50 @@ public class EmployeeAuthService {
         );
     }
 
+    /**
+     * Mints a short-lived, admin-impersonated employee access token without issuing
+     * a refresh token or mutating the employee's login timestamp or lockout state.
+     */
+    @Transactional
+    public EmployeeDtos.EmployeeImpersonateResponse issueImpersonatedAccessToken(
+            Employee emp,
+            JwtPrincipal adminPrincipal
+    ) {
+        if (emp == null) {
+            throw new IllegalArgumentException("Employee not found");
+        }
+        if (emp.getStatus() != EmployeeStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Cannot login as " + emp.getStatus().name().toLowerCase(Locale.ROOT)
+                            + " employee. Activate the employee account first."
+            );
+        }
+        if (emp.getSessionVersion() == null || emp.getSessionVersion() < 1) {
+            emp.setSessionVersion(1);
+            emp = employeeRepository.save(emp);
+        }
+        String adminId = adminPrincipal != null ? adminPrincipal.userId() : null;
+        String adminUsername = adminPrincipal != null && adminPrincipal.username() != null
+                ? adminPrincipal.username()
+                : "admin";
+        String accessToken = jwtService.createEmployeeImpersonationAccessToken(
+                emp.getId(),
+                emp.getUsername(),
+                emp.getEmployeeRole().name(),
+                emp.getSessionVersion(),
+                adminId,
+                adminUsername
+        );
+        return new EmployeeDtos.EmployeeImpersonateResponse(
+                accessToken,
+                "Bearer",
+                appProperties.jwt().accessTokenMinutes() * 60,
+                true,
+                adminUsername,
+                toProfileView(emp)
+        );
+    }
+
     private UUID tryParseUuid(String raw) {
         try {
             return UUID.fromString(raw.trim());

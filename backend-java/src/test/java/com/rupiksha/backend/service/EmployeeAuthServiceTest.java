@@ -201,4 +201,49 @@ class EmployeeAuthServiceTest {
         filter.doFilter(req4, new MockHttpServletResponse(), mock(FilterChain.class));
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
+
+    @Test
+    void adminImpersonatedEmployeeTokenWorksWhileActiveAndRespectsSessionRevocation() throws Exception {
+        Employee emp = buildEmployee(EmployeeStatus.ACTIVE);
+        emp.setLastLoginAt(null);
+        emp.setFailedLoginAttempts(2);
+        when(employeeScopeRepository.findByEmployeeId(emp.getId())).thenReturn(List.of());
+        when(permissionService.getPermissionCodes(emp.getId())).thenReturn(Set.of(EmployeePermissionCatalog.VIEW_DASHBOARD));
+
+        JwtPrincipal adminPrincipal = new JwtPrincipal(UUID.randomUUID().toString(), "superadmin", List.of("ADMIN"));
+        EmployeeDtos.EmployeeImpersonateResponse res = authService.issueImpersonatedAccessToken(emp, adminPrincipal);
+
+        assertTrue(res.impersonated());
+        assertEquals("superadmin", res.impersonatedBy());
+        assertNotNull(res.accessToken());
+        assertNull(emp.getLastLoginAt());
+        assertEquals(2, emp.getFailedLoginAttempts());
+
+        var claims = jwtService.parse(res.accessToken());
+        assertEquals("EMPLOYEE", claims.get("principal_type"));
+        assertEquals(Boolean.TRUE, claims.get("impersonated"));
+        assertEquals("superadmin", claims.get("impersonated_by_username"));
+
+        UserRepository userRepository = mock(UserRepository.class);
+        AdminAuditService adminAuditService = mock(AdminAuditService.class);
+        JwtAuthFilter filter = new JwtAuthFilter(jwtService, userRepository, adminAuditService);
+        filter.setEmployeeRepository(employeeRepository);
+        when(employeeRepository.findById(emp.getId())).thenReturn(Optional.of(emp));
+
+        MockHttpServletRequest okReq = new MockHttpServletRequest();
+        okReq.addHeader("Authorization", "Bearer " + res.accessToken());
+        filter.doFilter(okReq, new MockHttpServletResponse(), mock(FilterChain.class));
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        SecurityContextHolder.clearContext();
+
+        // Suspending employee immediately blocks even an existing impersonation token
+        emp.setStatus(EmployeeStatus.SUSPENDED);
+        MockHttpServletRequest suspendedReq = new MockHttpServletRequest();
+        suspendedReq.addHeader("Authorization", "Bearer " + res.accessToken());
+        filter.doFilter(suspendedReq, new MockHttpServletResponse(), mock(FilterChain.class));
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        // Non-ACTIVE employee cannot receive an impersonation token
+        assertThrows(IllegalStateException.class, () -> authService.issueImpersonatedAccessToken(emp, adminPrincipal));
+    }
 }

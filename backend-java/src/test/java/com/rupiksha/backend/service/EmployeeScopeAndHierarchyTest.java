@@ -178,4 +178,25 @@ class EmployeeScopeAndHierarchyTest {
                 adminEmployeeService.createEmployee(forbiddenPermReq, admin, "127.0.0.1", "JUnit")
         );
     }
+
+    @Test
+    void impersonateEmployeeRequiresAdminRoleAndActiveEmployeeStatus() {
+        Employee emp = new Employee();
+        emp.setId(UUID.randomUUID());
+        emp.setEmployeeCode("EMP-001");
+        emp.setUsername("anuj001");
+        emp.setEmployeeRole(EmployeeRole.REGIONAL_HEADER);
+        emp.setStatus(EmployeeStatus.SUSPENDED);
+        when(employeeRepository.findById(emp.getId())).thenReturn(Optional.of(emp));
+
+        JwtPrincipal nonAdmin = new JwtPrincipal(UUID.randomUUID().toString(), "retailer1", List.of("RETAILER"));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+                adminEmployeeService.impersonateEmployee(emp.getId(), nonAdmin, "127.0.0.1", "JUnit")
+        );
+
+        JwtPrincipal admin = new JwtPrincipal(UUID.randomUUID().toString(), "admin", List.of("ADMIN"));
+        assertThrows(IllegalStateException.class, () ->
+                adminEmployeeService.impersonateEmployee(emp.getId(), admin, "127.0.0.1", "JUnit")
+        );
+    }
 }

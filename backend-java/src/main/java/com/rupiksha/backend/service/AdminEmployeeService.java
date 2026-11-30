@@ -5,6 +5,8 @@ import com.rupiksha.backend.domain.*;
 import com.rupiksha.backend.repository.*;
 import com.rupiksha.backend.security.JwtPrincipal;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminEmployeeService {
@@ -239,6 +242,61 @@ public class AdminEmployeeService {
                 "Admin reset employee password and invalidated active sessions",
                 clientIp, userAgent, "SUCCESS"
         );
+    }
+
+    /**
+     * Allows an authenticated ADMIN to directly log in to an ACTIVE employee portal
+     * session without entering the employee's password. Fully audited; never returns
+     * password hashes or long-lived refresh tokens.
+     */
+    @Transactional
+    public EmployeeDtos.EmployeeImpersonateResponse impersonateEmployee(
+            UUID employeeId,
+            JwtPrincipal adminPrincipal,
+            String clientIp,
+            String userAgent
+    ) {
+        boolean isAdmin = adminPrincipal != null && adminPrincipal.roles() != null
+                && adminPrincipal.roles().stream().anyMatch(r -> "ADMIN".equalsIgnoreCase(r));
+        if (!isAdmin) {
+            throw new AccessDeniedException("Only ADMIN may directly log in to an employee session.");
+        }
+
+        Employee emp = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
+
+        if (emp.getStatus() != EmployeeStatus.ACTIVE) {
+            employeeAuditService.log(
+                    emp, "ADMIN",
+                    adminPrincipal.userId(),
+                    adminPrincipal.username(),
+                    "EMPLOYEE_IMPERSONATE_BLOCKED", null, emp.getId(),
+                    "Blocked direct admin login for " + emp.getStatus().name() + " employee " + emp.getEmployeeCode(),
+                    clientIp, userAgent, "DENIED"
+            );
+            throw new IllegalStateException(
+                    "Cannot login as " + emp.getStatus().name().toLowerCase(Locale.ROOT)
+                            + " employee. Activate the employee account first."
+            );
+        }
+
+        EmployeeDtos.EmployeeImpersonateResponse response =
+                employeeAuthService.issueImpersonatedAccessToken(emp, adminPrincipal);
+
+        log.warn("IMPERSONATION: admin {} ({}) directly logged into employee {} ({}, role={})",
+                adminPrincipal.userId(), adminPrincipal.username(),
+                emp.getId(), emp.getEmployeeCode(), emp.getEmployeeRole().name());
+
+        employeeAuditService.log(
+                emp, "ADMIN",
+                adminPrincipal.userId(),
+                adminPrincipal.username(),
+                "EMPLOYEE_IMPERSONATED", null, emp.getId(),
+                "Admin directly logged into employee portal for " + emp.getEmployeeCode()
+                        + " (" + emp.getEmployeeRole().getDisplayName() + ")",
+                clientIp, userAgent, "SUCCESS"
+        );
+        return response;
     }
 
     @Transactional

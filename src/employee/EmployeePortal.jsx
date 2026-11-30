@@ -109,6 +109,7 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
   const [loadingTab, setLoadingTab] = useState(false);
   const [bannerError, setBannerError] = useState('');
+  const impersonationMeta = useMemo(() => employeeAuthService.getImpersonationMeta(), []);
 
   const permissionsSet = useMemo(() => new Set(employee?.permissions || []), [employee]);
 
@@ -408,7 +409,11 @@ export default function EmployeePortal({ initialEmployee = null }) {
   };
 
   const handleLogout = async () => {
+    const wasImpersonated = employeeAuthService.isImpersonatedSession();
     await employeeAuthService.logout();
+    if (wasImpersonated) {
+      window.close();
+    }
     navigate('/employee-login', { replace: true });
   };
 
@@ -710,6 +715,25 @@ export default function EmployeePortal({ initialEmployee = null }) {
         </header>
 
         <main className="flex-1 min-w-0 p-3 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
+          {impersonationMeta?.impersonated && (
+            <div className="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold">
+                <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+                <span>
+                  Admin Direct Login View ({impersonationMeta.impersonatedBy || 'Admin'}) · Logged in as{' '}
+                  <strong>{employee?.fullName || 'Employee'}</strong> ({employee?.employeeCode || '—'})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="px-3 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer"
+              >
+                Exit View
+              </button>
+            </div>
+          )}
+
           {bannerError && (
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">

@@ -6,7 +6,10 @@ const ALLOWED_EMPLOYEE_ROLES = new Set(['NATIONAL_HEADER', 'STATE_HEADER', 'REGI
 
 export default function EmployeeProtectedRoute({ children }) {
   const location = useLocation();
-  const [employee, setEmployee] = useState(() => employeeAuthService.getSessionUser());
+  const [employee, setEmployee] = useState(() => {
+    employeeAuthService.consumeImpersonationHandoff();
+    return employeeAuthService.getSessionUser();
+  });
   const [checking, setChecking] = useState(() => {
     const token = employeeAuthService.getToken();
     if (!token) return false;
@@ -21,6 +24,7 @@ export default function EmployeeProtectedRoute({ children }) {
   useEffect(() => {
     let active = true;
     const verify = async () => {
+      employeeAuthService.consumeImpersonationHandoff();
       const token = employeeAuthService.getToken();
       if (!token) {
         if (active) {
@@ -30,7 +34,7 @@ export default function EmployeeProtectedRoute({ children }) {
         return;
       }
       try {
-        const liveProfile = await employeeAuthService.me();
+        const liveProfile = await employeeAuthService.me({ force: employeeAuthService.isImpersonatedSession() });
         if (active) {
           setEmployee(liveProfile);
         }

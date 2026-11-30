@@ -95,6 +95,17 @@ public class AdminEmployeeController {
         return Map.of("success", true, "message", "Employee password updated and active sessions invalidated.");
     }
 
+    @PostMapping("/{employeeId}/impersonate")
+    public EmployeeDtos.EmployeeImpersonateResponse impersonateEmployee(
+            @PathVariable UUID employeeId,
+            @AuthenticationPrincipal JwtPrincipal principal,
+            HttpServletRequest httpRequest
+    ) {
+        return adminEmployeeService.impersonateEmployee(
+                employeeId, principal, resolveIp(httpRequest), httpRequest.getHeader("User-Agent")
+        );
+    }
+
     @PutMapping("/{employeeId}/permissions")
     public EmployeeDtos.EmployeeProfileView updatePermissions(
             @PathVariable UUID employeeId,
