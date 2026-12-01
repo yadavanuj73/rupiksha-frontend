@@ -7,6 +7,7 @@ import com.rupiksha.backend.security.JwtPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.*;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,8 @@ public class MemberManagementService {
     private final WalletRepository walletRepository;
     private final TxnRepository txnRepository;
     private final HierarchyService hierarchyService;
+    private final AdminWalletActionPinService adminWalletActionPinService;
+    private final AdminWalletPinAuditLogRepository adminWalletPinAuditLogRepository;
 
     public Page<MemberDetailResponse> getAllMembers(Pageable pageable, String search) {
         return getAllMembers(pageable, search, null);
@@ -79,38 +82,222 @@ public class MemberManagementService {
 
     @Transactional
     public UserServiceDTO toggleUserService(UUID userId, ServiceToggleRequest request, JwtPrincipal admin) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        return toggleUserService(
+                userId,
+                request,
+                admin,
+                request != null ? request.getPin() : null,
+                null,
+                null,
+                null
+        );
+    }
 
-        Optional<UserService> existingService = userServiceRepository
-                .findByUserIdAndServiceType(userId, request.getServiceType());
+    @Transactional
+    public UserServiceDTO toggleUserService(
+            UUID userId,
+            ServiceToggleRequest request,
+            JwtPrincipal admin,
+            String submittedPin,
+            String clientIp,
+            String userAgent,
+            String correlationId
+    ) {
+        // 1. Enforce authenticated ADMIN authority in both JWT principal and database
+        User adminUser = resolveAndEnforceAdmin(admin);
 
-        UserService userService;
-        if (existingService.isPresent()) {
-            userService = existingService.get();
-            userService.setIsEnabled(request.getEnable());
-            if (request.getEnable()) {
-                userService.setEnabledBy(admin != null ? admin.username() : "admin");
-                userService.setEnabledAt(Instant.now());
-                userService.setDisabledBy(null);
-                userService.setDisabledAt(null);
-            } else {
-                userService.setDisabledBy(admin != null ? admin.username() : "admin");
-                userService.setDisabledAt(Instant.now());
-            }
-        } else {
-            userService = new UserService();
-            userService.setUser(user);
-            userService.setServiceType(request.getServiceType());
-            userService.setIsEnabled(request.getEnable());
-            userService.setEnabledBy(admin != null ? admin.username() : "admin");
-            userService.setEnabledAt(Instant.now());
+        // 2. Validate requested parameters strictly
+        if (userId == null) {
+            throw new IllegalArgumentException("Target user ID is required");
         }
-        
-        userService.setRemarks(request.getRemarks());
-        UserService saved = userServiceRepository.save(userService);
-        
-        return mapToUserServiceDTO(saved);
+        if (request == null || request.getServiceType() == null || request.getEnable() == null) {
+            throw new IllegalArgumentException("serviceType and enable boolean are required");
+        }
+        if (request.getUserId() != null && !request.getUserId().equals(userId)) {
+            throw new IllegalArgumentException("Target user ID mismatch");
+        }
+
+        User targetUser = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        boolean requestedEnable = Boolean.TRUE.equals(request.getEnable());
+        AdminWalletOperationType operationType = requestedEnable
+                ? AdminWalletOperationType.ENABLE_USER_SERVICE
+                : AdminWalletOperationType.DISABLE_USER_SERVICE;
+
+        boolean hasClientCorrelationId = correlationId != null && !correlationId.isBlank();
+        String effectiveCorrelationId = hasClientCorrelationId ? correlationId.trim() : UUID.randomUUID().toString();
+        String newStatusLabel = requestedEnable ? "ENABLED" : "DISABLED";
+        String sanitizedRemarks = sanitizeRemarks(request.getRemarks());
+
+        String preVerificationMetadata = buildServiceAuditMetadata(
+                request.getServiceType(), null, newStatusLabel, sanitizedRemarks
+        );
+
+        // 3. Centralized server-side 6-digit Admin PIN verification BEFORE reading/mutating service state
+        adminWalletActionPinService.verifyActionPin(
+                adminUser.getId(),
+                adminUser.getUsername(),
+                operationType,
+                targetUser.getId(),
+                targetUser.getUsername(),
+                BigDecimal.ZERO,
+                null,
+                submittedPin,
+                clientIp,
+                userAgent,
+                effectiveCorrelationId,
+                preVerificationMetadata
+        );
+
+        // 4. Perform atomic state validation and update under pessimistic lock
+        String refId = "SRV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        try {
+            if (hasClientCorrelationId && adminWalletPinAuditLogRepository.existsByCorrelationIdAndOutcome(
+                    effectiveCorrelationId, AdminWalletPinAuditOutcome.OPERATION_COMPLETED)) {
+                throw new IllegalStateException("Duplicate or replayed service update request rejected.");
+            }
+
+            Optional<UserService> existingService = userServiceRepository
+                    .findByUserIdAndServiceTypeForUpdate(userId, request.getServiceType());
+
+            String previousStatusLabel;
+            UserService userService;
+            if (existingService.isPresent()) {
+                userService = existingService.get();
+                if (userService.getUser() == null || !targetUser.getId().equals(userService.getUser().getId())) {
+                    throw new IllegalStateException("Requested service record does not belong to target user.");
+                }
+                if (Objects.equals(userService.getIsEnabled(), requestedEnable)) {
+                    throw new IllegalStateException("Service " + request.getServiceType().name()
+                            + " is already " + (requestedEnable ? "enabled" : "disabled") + " for this user.");
+                }
+
+                previousStatusLabel = Boolean.TRUE.equals(userService.getIsEnabled()) ? "ENABLED" : "DISABLED";
+                userService.setIsEnabled(requestedEnable);
+                if (requestedEnable) {
+                    userService.setEnabledBy(adminUser.getUsername());
+                    userService.setEnabledAt(Instant.now());
+                    userService.setDisabledBy(null);
+                    userService.setDisabledAt(null);
+                } else {
+                    userService.setDisabledBy(adminUser.getUsername());
+                    userService.setDisabledAt(Instant.now());
+                }
+            } else {
+                previousStatusLabel = "UNINITIALIZED";
+                userService = new UserService();
+                userService.setUser(targetUser);
+                userService.setServiceType(request.getServiceType());
+                userService.setIsEnabled(requestedEnable);
+                userService.setEnabledBy(adminUser.getUsername());
+                userService.setEnabledAt(Instant.now());
+                if (!requestedEnable) {
+                    userService.setDisabledBy(adminUser.getUsername());
+                    userService.setDisabledAt(Instant.now());
+                }
+            }
+
+            userService.setRemarks(request.getRemarks());
+            UserService saved = userServiceRepository.saveAndFlush(userService);
+
+            String completionMetadata = buildServiceAuditMetadata(
+                    request.getServiceType(), previousStatusLabel, newStatusLabel, sanitizedRemarks
+            );
+
+            adminWalletActionPinService.recordOperationSuccess(
+                    adminUser.getId(),
+                    adminUser.getUsername(),
+                    operationType,
+                    targetUser.getId(),
+                    targetUser.getUsername(),
+                    BigDecimal.ZERO,
+                    null,
+                    refId,
+                    clientIp,
+                    effectiveCorrelationId,
+                    completionMetadata
+            );
+
+            log.info("[SERVICE_AUDIT] Admin {} {} service {} for user {} ({} -> {}), ref={}",
+                    adminUser.getUsername(),
+                    requestedEnable ? "ENABLED" : "DISABLED",
+                    request.getServiceType().name(),
+                    targetUser.getUsername(),
+                    previousStatusLabel,
+                    newStatusLabel,
+                    refId);
+
+            return mapToUserServiceDTO(saved);
+        } catch (Exception ex) {
+            adminWalletActionPinService.recordOperationFailure(
+                    adminUser.getId(),
+                    adminUser.getUsername(),
+                    operationType,
+                    targetUser.getId(),
+                    targetUser.getUsername(),
+                    BigDecimal.ZERO,
+                    null,
+                    request.getServiceType().name() + ": " + ex.getMessage(),
+                    clientIp,
+                    effectiveCorrelationId
+            );
+            throw ex;
+        }
+    }
+
+    private User resolveAndEnforceAdmin(JwtPrincipal principal) {
+        if (principal == null || principal.userId() == null || principal.userId().isBlank()) {
+            throw new AccessDeniedException("Authentication required");
+        }
+        boolean hasAdminClaim = principal.roles() != null && principal.roles().stream()
+                .anyMatch(r -> "ADMIN".equalsIgnoreCase(r) || "ROLE_ADMIN".equalsIgnoreCase(r));
+        if (!hasAdminClaim) {
+            throw new AccessDeniedException("Access denied: only administrators can manage user services");
+        }
+        UUID adminId;
+        try {
+            adminId = UUID.fromString(principal.userId().trim());
+        } catch (IllegalArgumentException e) {
+            throw new AccessDeniedException("Invalid administrator identifier");
+        }
+        User adminUser = userRepository.findById(adminId)
+                .orElseThrow(() -> new AccessDeniedException("Administrator account not found"));
+        boolean hasDbAdminRole = adminUser.getRoles() != null && adminUser.getRoles().stream()
+                .anyMatch(r -> r.getName() == RoleName.ADMIN);
+        if (!hasDbAdminRole) {
+            throw new AccessDeniedException("Access denied: administrator role required");
+        }
+        if (adminUser.getStatus() == UserStatus.INACTIVE || adminUser.getStatus() == UserStatus.REJECTED) {
+            throw new AccessDeniedException("Access denied: administrator account is inactive");
+        }
+        return adminUser;
+    }
+
+    private String sanitizeRemarks(String raw) {
+        if (raw == null) return "";
+        String cleaned = raw.replaceAll("[\\r\\n]+", " ").trim();
+        return cleaned.length() > 250 ? cleaned.substring(0, 250) : cleaned;
+    }
+
+    private String buildServiceAuditMetadata(
+            ServiceType serviceType,
+            String previousStatus,
+            String newStatus,
+            String remarks
+    ) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("serviceType=").append(serviceType != null ? serviceType.name() : "UNKNOWN");
+        if (previousStatus != null) {
+            sb.append(",previousStatus=").append(previousStatus);
+        }
+        if (newStatus != null) {
+            sb.append(",newStatus=").append(newStatus);
+        }
+        if (remarks != null && !remarks.isBlank()) {
+            sb.append(",remarks=").append(remarks);
+        }
+        return sb.toString();
     }
 
     public List<UserServiceDTO> getUserServices(UUID userId) {
@@ -135,7 +322,14 @@ public class MemberManagementService {
     public List<UserServiceDTO> initializeDefaultServices(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        
+
+        List<UserService> existing = userServiceRepository.findByUserId(userId);
+        if (!existing.isEmpty()) {
+            return existing.stream()
+                    .map(this::mapToUserServiceDTO)
+                    .collect(Collectors.toList());
+        }
+
         List<UserService> services = new ArrayList<>();
         for (ServiceType type : ServiceType.values()) {
             boolean defaultEnable = switch (type) {

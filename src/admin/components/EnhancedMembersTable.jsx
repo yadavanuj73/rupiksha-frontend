@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dataService, { BACKEND_URL } from '../../services/dataService';
+import AdminWalletPinModal from './wallet/AdminWalletPinModal';
 const getToken = () => {
     const adminToken = localStorage.getItem('rupiksha_admin_token');
     if (adminToken) return adminToken;
@@ -167,6 +168,8 @@ const EnhancedMembersTable = () => {
     const [editSaving, setEditSaving]       = useState(false);
     const [memberServices, setMemberServices] = useState([]);
     const [actionLoading, setActionLoading] = useState(false);
+    const [pendingServiceAction, setPendingServiceAction] = useState(null);
+    const [pinSubmitting, setPinSubmitting] = useState(false);
     const [showPassword, setShowPassword]   = useState(false);
     const [activeLightboxImg, setActiveLightboxImg] = useState(null);
     const [toast, setToast]                 = useState(null);
@@ -377,40 +380,82 @@ const EnhancedMembersTable = () => {
         setMemberServices([]);
     };
 
-    const toggleService = async (userId, serviceType, enable) => {
-        setActionLoading(true);
+    const handleRequestServiceToggle = (service) => {
+        if (!selectedMember || actionLoading || pinSubmitting) return;
+        setPendingServiceAction({
+            userId: selectedMember.id,
+            userName: selectedMember.fullName || selectedMember.name || selectedMember.username || 'Selected User',
+            userCode: selectedMember.partyCode || selectedMember.mobile || selectedMember.username || '',
+            serviceType: service.serviceType,
+            serviceLabel: service.label || service.serviceType,
+            enable: !service.isEnabled
+        });
+    };
+
+    const handleConfirmServiceToggleWithPin = async (pin) => {
+        if (!pendingServiceAction) {
+            return { success: false, error: 'No service operation selected.' };
+        }
+        const { userId, serviceType, serviceLabel, enable } = pendingServiceAction;
+        const stUpper = String(serviceType || '').toUpperCase();
+        const correlationId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+            ? crypto.randomUUID()
+            : `srv-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+        setPinSubmitting(true);
         try {
-            const stUpper = serviceType.toUpperCase();
-            
             const res = await authFetch(`${BACKEND_URL}/admin/members/${userId}/services/toggle`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ serviceType, enable, remarks: `Service ${enable ? 'enabled' : 'disabled'} by admin` })
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Admin-PIN': pin,
+                    'X-Idempotency-Key': correlationId
+                },
+                body: JSON.stringify({
+                    userId,
+                    serviceType,
+                    enable,
+                    remarks: `Service ${enable ? 'enabled' : 'disabled'} by admin`,
+                    pin
+                })
             });
 
+            let data = {};
+            try {
+                data = await res.json();
+            } catch (_) {}
+
             if (!res.ok) {
-                let errorMsg = `HTTP ${res.status}`;
-                try {
-                    const d = await res.json();
-                    errorMsg = d.error || d.message || errorMsg;
-                } catch (_) {}
-                throw new Error(`Failed to update service: ${errorMsg}`);
+                const errorMsg = data?.error || data?.message || `Failed to update service (HTTP ${res.status})`;
+                return {
+                    success: false,
+                    status: res.status,
+                    isLockedOut: res.status === 429,
+                    error: errorMsg
+                };
             }
 
+            const confirmedEnabled = data?.isEnabled !== undefined ? !!data.isEnabled : enable;
             setMemberServices(prev => {
                 const exists = (prev || []).some(s => (s.serviceType || s.type || '').toUpperCase() === stUpper);
                 if (exists) {
-                    return prev.map(s => (s.serviceType || s.type || '').toUpperCase() === stUpper ? { ...s, isEnabled: enable, enabled: enable } : s);
-                } else {
-                    return [...(prev || []), { serviceType: stUpper, isEnabled: enable, enabled: enable }];
+                    return prev.map(s => (s.serviceType || s.type || '').toUpperCase() === stUpper
+                        ? { ...s, ...data, serviceType: stUpper, isEnabled: confirmedEnabled, enabled: confirmedEnabled }
+                        : s);
                 }
+                return [...(prev || []), { ...data, serviceType: stUpper, isEnabled: confirmedEnabled, enabled: confirmedEnabled }];
             });
 
-            showToast(`Service ${serviceType} ${enable ? 'Enabled' : 'Disabled'} successfully`);
+            setPendingServiceAction(null);
+            showToast(`Service ${serviceLabel || serviceType} ${confirmedEnabled ? 'Enabled' : 'Disabled'} successfully`);
+            return { success: true };
         } catch (e) {
-            showToast(e.message, 'error');
+            return {
+                success: false,
+                error: e?.message || 'Failed to verify Admin PIN or update service.'
+            };
         } finally {
-            setActionLoading(false);
+            setPinSubmitting(false);
         }
     };
 
@@ -440,6 +485,7 @@ const EnhancedMembersTable = () => {
 
     const handleViewServices = async (member) => {
         setSelectedMember(member);
+        setPendingServiceAction(null);
         await fetchMemberServices(member.id);
         setShowServiceModal(true);
     };
@@ -1028,7 +1074,7 @@ const EnhancedMembersTable = () => {
 
             {/* Service Modal */}
             <AnimatePresence>
-                {showServiceModal && selectedMember && (() => {
+                {showServiceModal && selectedMember && !pendingServiceAction && (() => {
                     const mergedServices = ALL_PLATFORM_SERVICES.map(ps => {
                         const found = (memberServices || []).find(s =>
                             (s.serviceType || s.type || '').toUpperCase() === ps.serviceType
@@ -1044,39 +1090,40 @@ const EnhancedMembersTable = () => {
 
                     return (
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
-                            onClick={() => setShowServiceModal(false)}>
+                            className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-3 sm:p-4"
+                            onClick={() => { if (!pinSubmitting) setShowServiceModal(false); }}>
                             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-                                className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden"
+                                className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
                                 onClick={e => e.stopPropagation()}>
-                                <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                                    <div className="text-left">
+                                <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50 shrink-0">
+                                    <div className="text-left min-w-0">
                                         <h2 className="text-base font-black text-slate-800">Service Management</h2>
-                                        <p className="text-xs text-slate-500 font-semibold">{selectedMember.fullName || selectedMember.name} ({selectedMember.mobile || selectedMember.username})</p>
+                                        <p className="text-xs text-slate-500 font-semibold truncate">{selectedMember.fullName || selectedMember.name} ({selectedMember.mobile || selectedMember.username})</p>
                                     </div>
-                                    <button onClick={() => setShowServiceModal(false)} className="p-2 hover:bg-slate-200/60 rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer"><X size={18} /></button>
+                                    <button onClick={() => setShowServiceModal(false)} className="p-2 hover:bg-slate-200/60 rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"><X size={18} /></button>
                                 </div>
-                                <div className="p-4 space-y-2.5 max-h-[60vh] overflow-y-auto">
+                                <div className="p-3 sm:p-4 space-y-2.5 overflow-y-auto">
                                     {actionLoading ? (
                                         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-indigo-400" size={24} /></div>
                                     ) : (
                                         mergedServices.map(s => (
-                                            <div key={s.serviceType} className="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-200/60 rounded-xl hover:bg-slate-100/80 transition-colors">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${s.isEnabled ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-500'}`}>
+                                            <div key={s.serviceType} className="flex items-center justify-between gap-2.5 p-3 sm:p-3.5 bg-slate-50 border border-slate-200/60 rounded-xl hover:bg-slate-100/80 transition-colors">
+                                                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                                                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${s.isEnabled ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-500'}`}>
                                                         <Package size={18} />
                                                     </div>
-                                                    <div className="text-left">
-                                                        <p className="text-sm font-black text-slate-800">{s.label}</p>
+                                                    <div className="text-left min-w-0">
+                                                        <p className="text-xs sm:text-sm font-black text-slate-800 truncate">{s.label}</p>
                                                         <p className="text-[11px] font-semibold text-slate-400">
                                                             Status: <span className={s.isEnabled ? 'text-emerald-600 font-bold' : 'text-slate-500'}>{s.isEnabled ? 'Active / Enabled' : 'Disabled'}</span>
                                                         </p>
                                                     </div>
                                                 </div>
                                                 <button
-                                                    onClick={() => toggleService(selectedMember.id, s.serviceType, !s.isEnabled)}
-                                                    disabled={actionLoading}
-                                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                                                    type="button"
+                                                    onClick={() => handleRequestServiceToggle(s)}
+                                                    disabled={actionLoading || pinSubmitting}
+                                                    className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer shrink-0 ${
                                                         s.isEnabled
                                                             ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
                                                             : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
@@ -1101,6 +1148,29 @@ const EnhancedMembersTable = () => {
                     );
                 })()}
             </AnimatePresence>
+
+            {/* Shared 6-Digit Admin Security PIN Modal for Service Enable/Disable */}
+            <AdminWalletPinModal
+                isOpen={!!pendingServiceAction}
+                title={pendingServiceAction?.enable ? 'Confirm Enable Service' : 'Confirm Disable Service'}
+                subtitle="Admin Security PIN Required"
+                actionType={pendingServiceAction?.enable ? 'ENABLE_SERVICE' : 'DISABLE_SERVICE'}
+                confirmLabel="Confirm"
+                details={pendingServiceAction ? {
+                    userName: pendingServiceAction.userName,
+                    userCode: pendingServiceAction.userCode,
+                    serviceName: pendingServiceAction.serviceLabel,
+                    actionLabel: pendingServiceAction.enable ? 'Enable Service' : 'Disable Service',
+                    customNote: `${pendingServiceAction.serviceLabel} (${pendingServiceAction.serviceType}) will be ${pendingServiceAction.enable ? 'enabled' : 'disabled'} for this user.`
+                } : {}}
+                onConfirm={handleConfirmServiceToggleWithPin}
+                onClose={() => {
+                    if (!pinSubmitting) {
+                        setPendingServiceAction(null);
+                    }
+                }}
+                submitting={pinSubmitting}
+            />
 
             {/* Edit Modal */}
             <AnimatePresence>

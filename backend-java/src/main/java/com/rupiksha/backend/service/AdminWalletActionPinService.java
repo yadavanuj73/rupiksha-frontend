@@ -40,6 +40,39 @@ public interface AdminWalletActionPinService {
     );
 
     /**
+     * Overloaded verification accepting structured non-sensitive audit metadata
+     * (e.g., service identifier and status transition details).
+     */
+    default void verifyActionPin(
+            UUID adminUserId,
+            String adminUsername,
+            AdminWalletOperationType operationType,
+            UUID targetUserId,
+            String targetUsername,
+            BigDecimal amount,
+            String fundRequestId,
+            String submittedPin,
+            String clientIp,
+            String userAgent,
+            String correlationId,
+            String metadata
+    ) {
+        verifyActionPin(
+                adminUserId,
+                adminUsername,
+                operationType,
+                targetUserId,
+                targetUsername,
+                amount,
+                fundRequestId,
+                submittedPin,
+                clientIp,
+                userAgent,
+                correlationId
+        );
+    }
+
+    /**
      * Records the final completion of the wallet operation in the audit trail.
      */
     void recordOperationSuccess(

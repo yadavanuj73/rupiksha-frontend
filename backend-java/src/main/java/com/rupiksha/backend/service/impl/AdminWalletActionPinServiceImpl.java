@@ -70,6 +70,68 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
             String userAgent,
             String correlationId
     ) {
+        verifyActionPinInternal(
+                adminUserId,
+                adminUsername,
+                operationType,
+                targetUserId,
+                targetUsername,
+                amount,
+                fundRequestId,
+                submittedPin,
+                clientIp,
+                userAgent,
+                correlationId,
+                null
+        );
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void verifyActionPin(
+            UUID adminUserId,
+            String adminUsername,
+            AdminWalletOperationType operationType,
+            UUID targetUserId,
+            String targetUsername,
+            BigDecimal amount,
+            String fundRequestId,
+            String submittedPin,
+            String clientIp,
+            String userAgent,
+            String correlationId,
+            String metadata
+    ) {
+        verifyActionPinInternal(
+                adminUserId,
+                adminUsername,
+                operationType,
+                targetUserId,
+                targetUsername,
+                amount,
+                fundRequestId,
+                submittedPin,
+                clientIp,
+                userAgent,
+                correlationId,
+                metadata
+        );
+    }
+
+    private void verifyActionPinInternal(
+            UUID adminUserId,
+            String adminUsername,
+            AdminWalletOperationType operationType,
+            UUID targetUserId,
+            String targetUsername,
+            BigDecimal amount,
+            String fundRequestId,
+            String submittedPin,
+            String clientIp,
+            String userAgent,
+            String correlationId,
+            String metadata
+    ) {
         String cleanIp = (clientIp != null && !clientIp.isBlank()) ? clientIp.trim() : "unknown";
         String cleanAdminName = (adminUsername != null && !adminUsername.isBlank()) ? adminUsername.trim() : "admin";
         String corrId = (correlationId != null && !correlationId.isBlank()) ? correlationId.trim() : UUID.randomUUID().toString();
@@ -100,7 +162,7 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
                     amount, fundRequestId, AdminWalletPinAuditOutcome.RATE_LIMITED_LOCKED,
                     null, "ACCOUNT_LOCKED",
                     "Account is temporarily locked until " + securityState.getLockedUntil(),
-                    corrId, cleanIp, userAgent, null
+                    corrId, cleanIp, userAgent, metadata
             );
             throw new AdminWalletPinLockedException("Account temporarily locked due to multiple failed PIN attempts. Please try again later.");
         }
@@ -112,7 +174,7 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
                     amount, fundRequestId, AdminWalletPinAuditOutcome.IP_LOCKED_OUT,
                     null, "IP_LOCKED",
                     "IP address is temporarily locked until " + ipState.getLockedUntil(),
-                    corrId, cleanIp, userAgent, null
+                    corrId, cleanIp, userAgent, metadata
             );
             throw new AdminWalletPinLockedException("Request rate limit exceeded. IP temporarily locked. Please try again later.");
         }
@@ -123,10 +185,10 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
                     adminUserId, cleanAdminName, targetUserId, targetUsername, operationType,
                     amount, fundRequestId, AdminWalletPinAuditOutcome.REJECTED_MISSING_PIN,
                     null, "MISSING_PIN",
-                    "PIN is required for protected wallet operations",
-                    corrId, cleanIp, userAgent, null
+                    "PIN is required for protected operations",
+                    corrId, cleanIp, userAgent, metadata
             );
-            throw new AdminWalletPinValidationException("Admin wallet transaction PIN is required.");
+            throw new AdminWalletPinValidationException("Admin transaction PIN is required.");
         }
 
         String trimmedSubmittedPin = submittedPin.trim();
@@ -136,7 +198,7 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
                     amount, fundRequestId, AdminWalletPinAuditOutcome.REJECTED_MALFORMED_PIN,
                     null, "MALFORMED_PIN",
                     "PIN must be exactly 6 numeric digits",
-                    corrId, cleanIp, userAgent, null
+                    corrId, cleanIp, userAgent, metadata
             );
             throw new AdminWalletPinValidationException("Invalid PIN format. PIN must be exactly 6 numeric digits.");
         }
@@ -149,10 +211,10 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
                     adminUserId, cleanAdminName, targetUserId, targetUsername, operationType,
                     amount, fundRequestId, AdminWalletPinAuditOutcome.FAILED_CONFIG_UNAVAILABLE,
                     null, "CONFIG_UNAVAILABLE",
-                    "Admin wallet PIN secret is unavailable or misconfigured in environment",
-                    corrId, cleanIp, userAgent, null
+                    "Admin PIN secret is unavailable or misconfigured in environment",
+                    corrId, cleanIp, userAgent, metadata
             );
-            throw new AdminWalletPinSecretUnavailableException("Admin wallet transaction PIN service is currently unavailable.");
+            throw new AdminWalletPinSecretUnavailableException("Admin transaction PIN service is currently unavailable.");
         }
 
         // 7. Constant-Time Comparison (MessageDigest.isEqual)
@@ -199,7 +261,7 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
                         amount, fundRequestId, AdminWalletPinAuditOutcome.ACCOUNT_LOCKED_OUT,
                         null, "MAX_ATTEMPTS_EXCEEDED",
                         "Consecutive failed PIN attempts threshold reached. Locked for " + cooldownMinutes + " minutes",
-                        corrId, cleanIp, userAgent, null
+                        corrId, cleanIp, userAgent, metadata
                 );
 
                 throw new AdminWalletPinLockedException("Account temporarily locked due to multiple failed PIN attempts. Please try again later.");
@@ -212,7 +274,7 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
                         amount, fundRequestId, AdminWalletPinAuditOutcome.FAILED_INCORRECT_PIN,
                         null, "INCORRECT_PIN",
                         "Incorrect PIN submitted (attempt " + newConsecutive + " of " + MAX_CONSECUTIVE_ATTEMPTS + ")",
-                        corrId, cleanIp, userAgent, null
+                        corrId, cleanIp, userAgent, metadata
                 );
 
                 throw new AdminWalletPinValidationException("Invalid PIN. Operation rejected.");
@@ -228,7 +290,7 @@ public class AdminWalletActionPinServiceImpl implements AdminWalletActionPinServ
         saveAuditLog(
                 adminUserId, cleanAdminName, targetUserId, targetUsername, operationType,
                 amount, fundRequestId, AdminWalletPinAuditOutcome.VERIFIED_SUCCESS,
-                null, null, null, corrId, cleanIp, userAgent, null
+                null, null, null, corrId, cleanIp, userAgent, metadata
         );
     }
 

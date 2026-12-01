@@ -1,6 +1,8 @@
 package com.rupiksha.backend.api;
 
 import com.rupiksha.backend.api.dto.KycDtos;
+import com.rupiksha.backend.api.dto.ServiceToggleRequest;
+import com.rupiksha.backend.api.dto.UserServiceDTO;
 import com.rupiksha.backend.domain.KycStatus;
 import com.rupiksha.backend.domain.Role;
 import com.rupiksha.backend.domain.RoleName;
@@ -12,6 +14,9 @@ import com.rupiksha.backend.repository.UserRepository;
 import com.rupiksha.backend.repository.WalletRepository;
 import com.rupiksha.backend.security.JwtPrincipal;
 import com.rupiksha.backend.security.JwtService;
+import com.rupiksha.backend.service.HierarchyService;
+import com.rupiksha.backend.service.MemberManagementService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,9 +62,31 @@ public class AdminController {
     private final WalletRepository walletRepository;
     private final com.rupiksha.backend.repository.UserServiceRepository userServiceRepository;
     private final HierarchyService hierarchyService;
+    private final MemberManagementService memberManagementService;
 
     @jakarta.persistence.PersistenceContext
     private final jakarta.persistence.EntityManager entityManager;
+
+    public AdminController(
+            UserRepository userRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            WalletRepository walletRepository,
+            com.rupiksha.backend.repository.UserServiceRepository userServiceRepository,
+            HierarchyService hierarchyService,
+            jakarta.persistence.EntityManager entityManager) {
+        this(
+                userRepository,
+                roleRepository,
+                passwordEncoder,
+                jwtService,
+                walletRepository,
+                userServiceRepository,
+                hierarchyService,
+                null,
+                entityManager);
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public AdminController(
@@ -70,6 +97,7 @@ public class AdminController {
             WalletRepository walletRepository,
             com.rupiksha.backend.repository.UserServiceRepository userServiceRepository,
             HierarchyService hierarchyService,
+            MemberManagementService memberManagementService,
             jakarta.persistence.EntityManager entityManager) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -78,6 +106,7 @@ public class AdminController {
         this.walletRepository = walletRepository;
         this.userServiceRepository = userServiceRepository;
         this.hierarchyService = hierarchyService;
+        this.memberManagementService = memberManagementService;
         this.entityManager = entityManager;
     }
 
@@ -263,38 +292,65 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> toggleUserServiceAdmin(
             @PathVariable String identifier,
-            @RequestBody Map<String, Object> body,
-            @AuthenticationPrincipal JwtPrincipal admin) {
+            @RequestBody(required = false) Map<String, Object> body,
+            @AuthenticationPrincipal JwtPrincipal admin,
+            HttpServletRequest servletRequest) {
+        if (memberManagementService == null) {
+            throw new IllegalStateException("Service management security processor is unavailable");
+        }
+        if (body == null) {
+            throw new IllegalArgumentException("Request body is required");
+        }
+        Object serviceTypeObj = body.get("serviceType");
+        Object enableObj = body.get("enable");
+        if (serviceTypeObj == null || enableObj == null) {
+            throw new IllegalArgumentException("serviceType and enable boolean required");
+        }
         User u = resolveUser(identifier);
-        if (u == null)
-            return Map.of("success", false, "error", "User not found");
-        String serviceTypeStr = (String) body.get("serviceType");
-        Boolean enable = (Boolean) body.get("enable");
-        if (serviceTypeStr == null || enable == null) {
-            return Map.of("success", false, "error", "serviceType and enable boolean required");
+        if (u == null) {
+            throw new IllegalArgumentException("User not found");
         }
-        com.rupiksha.backend.domain.ServiceType type = com.rupiksha.backend.domain.ServiceType
-                .valueOf(serviceTypeStr.trim().toUpperCase());
-        var opt = userServiceRepository.findByUserIdAndServiceType(u.getId(), type);
-        com.rupiksha.backend.domain.UserService service = opt.orElseGet(() -> {
-            com.rupiksha.backend.domain.UserService ns = new com.rupiksha.backend.domain.UserService();
-            ns.setUser(u);
-            ns.setServiceType(type);
-            return ns;
-        });
-        service.setIsEnabled(enable);
-        service.setEnabledBy(admin != null ? admin.username() : "admin");
-        service.setEnabledAt(Instant.now());
-        if (body.containsKey("remarks")) {
-            service.setRemarks((String) body.get("remarks"));
+
+        ServiceToggleRequest req = new ServiceToggleRequest();
+        if (body.containsKey("userId") && body.get("userId") != null) {
+            req.setUserId(UUID.fromString(String.valueOf(body.get("userId")).trim()));
         }
-        com.rupiksha.backend.domain.UserService saved = userServiceRepository.save(service);
-        return Map.of(
-                "success", true,
-                "id", saved.getId().toString(),
-                "serviceType", saved.getServiceType().name(),
-                "isEnabled", saved.getIsEnabled(),
-                "enabledBy", saved.getEnabledBy());
+        req.setServiceType(com.rupiksha.backend.domain.ServiceType
+                .valueOf(String.valueOf(serviceTypeObj).trim().toUpperCase(Locale.ROOT)));
+        if (enableObj instanceof Boolean b) {
+            req.setEnable(b);
+        } else {
+            String rawEnable = String.valueOf(enableObj).trim();
+            if ("true".equalsIgnoreCase(rawEnable)) {
+                req.setEnable(Boolean.TRUE);
+            } else if ("false".equalsIgnoreCase(rawEnable)) {
+                req.setEnable(Boolean.FALSE);
+            } else {
+                throw new IllegalArgumentException("enable must be a valid boolean");
+            }
+        }
+        if (body.containsKey("remarks") && body.get("remarks") != null) {
+            req.setRemarks(String.valueOf(body.get("remarks")));
+        }
+        String bodyPin = body.get("pin") != null ? String.valueOf(body.get("pin")) : null;
+        req.setPin(bodyPin);
+
+        String pin = AdminPinRequestHelper.resolveActionPin(servletRequest, bodyPin);
+        String clientIp = AdminPinRequestHelper.resolveClientIp(servletRequest);
+        String userAgent = servletRequest != null ? servletRequest.getHeader("User-Agent") : null;
+        String correlationId = AdminPinRequestHelper.resolveCorrelationId(servletRequest);
+
+        UserServiceDTO saved = memberManagementService.toggleUserService(
+                u.getId(), req, admin, pin, clientIp, userAgent, correlationId);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("id", saved.getId() != null ? saved.getId().toString() : null);
+        response.put("serviceType", saved.getServiceType().name());
+        response.put("isEnabled", saved.getIsEnabled());
+        response.put("enabledBy", saved.getEnabledBy());
+        response.put("disabledBy", saved.getDisabledBy());
+        return response;
     }
 
     @PostMapping("/approvals/{id}")

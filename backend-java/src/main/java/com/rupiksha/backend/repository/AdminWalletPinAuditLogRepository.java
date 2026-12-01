@@ -26,4 +26,6 @@ public interface AdminWalletPinAuditLogRepository extends JpaRepository<AdminWal
     long countByAdminUserIdAndTimestampAfterAndOutcome(UUID adminUserId, Instant after, AdminWalletPinAuditOutcome outcome);
 
     long countBySourceIpAndTimestampAfterAndOutcome(String sourceIp, Instant after, AdminWalletPinAuditOutcome outcome);
+
+    boolean existsByCorrelationIdAndOutcome(String correlationId, AdminWalletPinAuditOutcome outcome);
 }

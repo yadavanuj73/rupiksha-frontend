@@ -3,6 +3,7 @@ package com.rupiksha.backend.api;
 import com.rupiksha.backend.api.dto.*;
 import com.rupiksha.backend.security.JwtPrincipal;
 import com.rupiksha.backend.service.MemberManagementService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,9 +65,16 @@ public class AdminMemberController {
     public ResponseEntity<UserServiceDTO> toggleUserService(
             @PathVariable UUID userId,
             @Valid @RequestBody ServiceToggleRequest request,
-            @AuthenticationPrincipal JwtPrincipal admin) {
-        
-        UserServiceDTO result = memberManagementService.toggleUserService(userId, request, admin);
+            @AuthenticationPrincipal JwtPrincipal admin,
+            HttpServletRequest servletRequest) {
+
+        String pin = AdminPinRequestHelper.resolveActionPin(servletRequest, request != null ? request.getPin() : null);
+        String clientIp = AdminPinRequestHelper.resolveClientIp(servletRequest);
+        String userAgent = servletRequest != null ? servletRequest.getHeader("User-Agent") : null;
+        String correlationId = AdminPinRequestHelper.resolveCorrelationId(servletRequest);
+
+        UserServiceDTO result = memberManagementService.toggleUserService(
+                userId, request, admin, pin, clientIp, userAgent, correlationId);
         return ResponseEntity.ok(result);
     }
 
