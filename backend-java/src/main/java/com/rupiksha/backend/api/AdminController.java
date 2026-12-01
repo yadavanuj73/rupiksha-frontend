@@ -865,6 +865,12 @@ public class AdminController {
             dto.put("parentName", u.getAddedByName());
             dto.put("parentPartyCode", u.getAddedByPartyCode());
         }
+        dto.put("addedByUserRef", u.getAddedByUserRef());
+        dto.put("addedByName", u.getAddedByName());
+        dto.put("addedByPartyCode", u.getAddedByPartyCode());
+        dto.put("addedByRole", u.getAddedByRole());
+        dto.put("onboardedByEmployeeId", u.getOnboardedByEmployeeId() != null ? u.getOnboardedByEmployeeId().toString() : null);
+        dto.put("onboardedByEmployeeCode", u.getOnboardedByEmployeeCode());
 
         dto.put("createdAt", u.getCreatedAt());
         dto.put("updatedAt", u.getUpdatedAt());

@@ -31,8 +31,15 @@ public class UserMapping {
     @JoinColumn(name = "previous_parent_id")
     private User previousParent;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "previous_parent_employee_id")
+    private Employee previousParentEmployee;
+
     @Column(name = "previous_parent_role", length = 40)
     private String previousParentRole;
+
+    @Column(name = "previous_parent_sub_role", length = 40)
+    private String previousParentSubRole;
 
     @Column(name = "previous_parent_name", length = 120)
     private String previousParentName;
@@ -44,8 +51,15 @@ public class UserMapping {
     @JoinColumn(name = "new_parent_id")
     private User newParent;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "new_parent_employee_id")
+    private Employee newParentEmployee;
+
     @Column(name = "new_parent_role", nullable = false, length = 40)
     private String newParentRole;
+
+    @Column(name = "new_parent_sub_role", length = 40)
+    private String newParentSubRole;
 
     @Column(name = "new_parent_name", length = 120)
     private String newParentName;

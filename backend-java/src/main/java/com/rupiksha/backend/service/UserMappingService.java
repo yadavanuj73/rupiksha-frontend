@@ -11,15 +11,19 @@ public interface UserMappingService {
 
     Page<UserMappingSearchDto> searchRetailers(String query, Pageable pageable);
 
+    Page<UserMappingSearchDto> searchUsersByRole(String role, String query, Pageable pageable);
+
     Page<UserMappingSearchDto> searchDistributors(String query, Pageable pageable);
 
     Page<UserMappingSearchDto> searchSuperDistributors(String query, Pageable pageable);
 
+    Page<EmployeeMappingSearchDto> searchEmployees(String query, String employeeRole, UUID sourceUserId, Pageable pageable);
+
     UserMappingResponseDto mapUser(UserMappingRequest request, JwtPrincipal adminPrincipal);
 
-    UserMappingDetailDto getMappingDetails(UUID retailerId);
+    UserMappingDetailDto getMappingDetails(UUID userId);
 
     Page<UserMappingTableItemDto> getCurrentMappingsList(String search, String roleFilter, Pageable pageable);
 
-    Page<UserMappingHistoryDto> getMappingHistory(String search, UUID retailerId, Pageable pageable);
+    Page<UserMappingHistoryDto> getMappingHistory(String search, UUID userId, Pageable pageable);
 }

@@ -634,19 +634,41 @@ export const adminService = {
 export const userMappingService = {
   searchRetailers: (query = '', page = 0, size = 10, signal) =>
     apiFetch(`/admin/user-mapping/search-retailers?query=${encodeURIComponent(query)}&page=${page}&size=${size}`, { signal }),
+  searchUsers: ({ role = 'RETAILER', query = '', page = 0, size = 10 } = {}, signal) =>
+    apiFetch(`/admin/user-mapping/search-users?role=${encodeURIComponent(role)}&query=${encodeURIComponent(query)}&page=${page}&size=${size}`, { signal }),
   searchDistributors: (query = '', page = 0, size = 10, signal) =>
     apiFetch(`/admin/user-mapping/search-distributors?query=${encodeURIComponent(query)}&page=${page}&size=${size}`, { signal }),
   searchSuperDistributors: (query = '', page = 0, size = 10, signal) =>
     apiFetch(`/admin/user-mapping/search-super-distributors?query=${encodeURIComponent(query)}&page=${page}&size=${size}`, { signal }),
-  mapUser: ({ retailerId, targetRole, targetParentId, reason }) =>
+  searchEmployees: ({ query = '', employeeRole = '', userId = '', page = 0, size = 25 } = {}, signal) => {
+    const params = new URLSearchParams();
+    params.set('query', query);
+    if (employeeRole && employeeRole !== 'ALL') params.set('employeeRole', employeeRole);
+    if (userId) params.set('userId', userId);
+    params.set('page', String(page));
+    params.set('size', String(size));
+    return apiFetch(`/admin/user-mapping/search-employees?${params.toString()}`, { signal });
+  },
+  mapUser: ({ userId, retailerId, sourceRole, targetRole, targetParentId, reason }) =>
     apiFetch('/admin/user-mapping/map', {
       method: 'POST',
-      body: JSON.stringify({ retailerId, targetRole, targetParentId, reason }),
+      body: JSON.stringify({
+        userId: userId || retailerId,
+        retailerId: retailerId || userId,
+        sourceRole,
+        targetRole,
+        targetParentId,
+        reason,
+      }),
     }),
-  getMappingDetails: (retailerId) =>
-    apiFetch(`/admin/user-mapping/details/${encodeURIComponent(retailerId)}`),
-  getMappingHistory: ({ search = '', retailerId = '', page = 0, size = 10 } = {}) =>
-    apiFetch(`/admin/user-mapping/history?search=${encodeURIComponent(search)}${retailerId ? `&retailerId=${encodeURIComponent(retailerId)}` : ''}&page=${page}&size=${size}`),
+  getMappingDetails: (userId) =>
+    apiFetch(`/admin/user-mapping/details/${encodeURIComponent(userId)}`),
+  getMappingHistory: ({ search = '', retailerId = '', userId = '', page = 0, size = 10 } = {}) => {
+    const filterId = userId || retailerId;
+    return apiFetch(
+      `/admin/user-mapping/history?search=${encodeURIComponent(search)}${filterId ? `&userId=${encodeURIComponent(filterId)}` : ''}&page=${page}&size=${size}`
+    );
+  },
 };
 
 // ─── PAYMENT GATEWAY (Java backend compatibility) ─────────────────────────────

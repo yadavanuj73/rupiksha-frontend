@@ -8,6 +8,7 @@ import com.rupiksha.backend.repository.*;
 import com.rupiksha.backend.security.JwtPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -353,5 +354,221 @@ class EmployeePermissionAndPortalTest {
         List<EmployeeDtos.ScopedBeneficiaryItem> benes = portalService.getScopedDashboardBeneficiaries(empPrincipal, "ALL");
         assertEquals(1, benes.size());
         assertEquals("XXXXXXXX1012", benes.get(0).accountNumberMasked());
+    }
+
+    @Test
+    void mappedSuperDistributorExposesConnectedDownlinesWithinScopeAndPermissions() {
+        Role sdRole = new Role();
+        sdRole.setName(RoleName.SUPER_DISTRIBUTOR);
+
+        Employee otherStateHead = new Employee();
+        otherStateHead.setId(UUID.randomUUID());
+        otherStateHead.setEmployeeCode("EMP-SH-UP01");
+        otherStateHead.setUsername("sh.up");
+        otherStateHead.setFullName("UP State Head");
+        otherStateHead.setEmployeeRole(EmployeeRole.STATE_HEADER);
+        otherStateHead.setStatus(EmployeeStatus.ACTIVE);
+
+        User sdBihar = new User();
+        sdBihar.setId(UUID.randomUUID());
+        sdBihar.setUsername("sd.bihar.01");
+        sdBihar.setFullName("Bihar Super Distributor");
+        sdBihar.setPartyCode("RPSDBR1001");
+        sdBihar.setStateName("Bihar");
+        sdBihar.setCity("Patna");
+        sdBihar.setOnboardedByEmployeeId(stateHead.getId());
+        sdBihar.setOnboardedByEmployeeCode(stateHead.getEmployeeCode());
+        sdBihar.setRoles(Set.of(sdRole));
+
+        User distBihar = new User();
+        distBihar.setId(UUID.randomUUID());
+        distBihar.setUsername("dist.bihar.01");
+        distBihar.setFullName("Bihar Distributor");
+        distBihar.setPartyCode("RPDBR2001");
+        distBihar.setStateName("Bihar");
+        distBihar.setCity("Gaya");
+        distBihar.setParentUser(sdBihar);
+        distBihar.setOnboardedByEmployeeId(stateHead.getId());
+        distBihar.setRoles(Set.of(distributorRole));
+
+        // Intentionally leave onboardedByEmployeeId null to verify parent-chain fallback in EmployeeScopeService
+        User retBiharDownline = new User();
+        retBiharDownline.setId(UUID.randomUUID());
+        retBiharDownline.setUsername("ret.bihar.downline");
+        retBiharDownline.setFullName("Connected Bihar Retailer");
+        retBiharDownline.setPartyCode("RPRBR3001");
+        retBiharDownline.setStateName("Bihar");
+        retBiharDownline.setCity("Muzaffarpur");
+        retBiharDownline.setParentUser(distBihar);
+        retBiharDownline.setRoles(Set.of(retailerRole));
+
+        // Out-of-territory child under same distributor must be blocked for Bihar State Head
+        User retOutOfState = new User();
+        retOutOfState.setId(UUID.randomUUID());
+        retOutOfState.setUsername("ret.mh.downline");
+        retOutOfState.setFullName("Maharashtra Retailer");
+        retOutOfState.setStateName("Maharashtra");
+        retOutOfState.setParentUser(distBihar);
+        retOutOfState.setRoles(Set.of(retailerRole));
+
+        when(employeeRepository.findAll()).thenReturn(List.of(stateHead, otherStateHead));
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenReturn(List.of(sdBihar));
+        when(userRepository.findByParentUserIdInWithParentAndRoles(List.of(sdBihar.getId())))
+                .thenReturn(List.of(distBihar));
+        when(userRepository.findByParentUserIdInWithParentAndRoles(List.of(distBihar.getId())))
+                .thenReturn(List.of(retBiharDownline, retOutOfState));
+        when(walletRepository.findByUserIdIn(any())).thenReturn(List.of());
+        when(metricsService.computeMetrics(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(new EmployeeMetricsService.MetricsResult(
+                        3, 3, 0, 0, new BigDecimal("7500.00"), List.of(), List.of(), List.of()
+                ));
+
+        grantPermissions(
+                EmployeePermissionCatalog.VIEW_SUPER_DISTRIBUTORS,
+                EmployeePermissionCatalog.VIEW_DISTRIBUTORS,
+                EmployeePermissionCatalog.VIEW_RETAILERS,
+                EmployeePermissionCatalog.VIEW_USER_DETAILS,
+                EmployeePermissionCatalog.VIEW_AEPS_TRANSACTIONS
+        );
+
+        List<EmployeeDtos.ScopedMemberSummary> members = portalService.listScopedMembers(empPrincipal, "ALL", null, null);
+        Set<String> usernames = members.stream().map(EmployeeDtos.ScopedMemberSummary::username).collect(java.util.stream.Collectors.toSet());
+        assertEquals(Set.of("sd.bihar.01", "dist.bihar.01", "ret.bihar.downline"), usernames);
+
+        // Verify scoped transactions only include the 3 valid hierarchy + territory users
+        portalService.listScopedTransactions(empPrincipal, "AEPS", null, null, null, null, 0, 20);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<UUID, User>> usersCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(metricsService).computeMetrics(usersCaptor.capture(), any(), any(), any(), eq("AEPS"), any(), any());
+        assertEquals(Set.of(sdBihar.getId(), distBihar.getId(), retBiharDownline.getId()), usersCaptor.getValue().keySet());
+
+        // Removing VIEW_RETAILERS permission must hide connected Retailers even though they are in hierarchy/scope
+        grantPermissions(EmployeePermissionCatalog.VIEW_SUPER_DISTRIBUTORS, EmployeePermissionCatalog.VIEW_DISTRIBUTORS);
+        List<EmployeeDtos.ScopedMemberSummary> filtered = portalService.listScopedMembers(empPrincipal, "ALL", null, null);
+        assertEquals(Set.of("sd.bihar.01", "dist.bihar.01"),
+                filtered.stream().map(EmployeeDtos.ScopedMemberSummary::username).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void managerHierarchyAndSiblingIsolationWorkAcrossZonalAndStateHeads() {
+        Employee patnaZonalHead = new Employee();
+        patnaZonalHead.setId(UUID.randomUUID());
+        patnaZonalHead.setEmployeeCode("EMP-ZH-PAT01");
+        patnaZonalHead.setUsername("zh.patna");
+        patnaZonalHead.setFullName("Patna Zonal Head");
+        patnaZonalHead.setEmployeeRole(EmployeeRole.REGIONAL_HEADER);
+        patnaZonalHead.setStatus(EmployeeStatus.ACTIVE);
+        patnaZonalHead.setReportingManagerId(stateHead.getId());
+
+        Employee gayaZonalHead = new Employee();
+        gayaZonalHead.setId(UUID.randomUUID());
+        gayaZonalHead.setEmployeeCode("EMP-ZH-GAY01");
+        gayaZonalHead.setUsername("zh.gaya");
+        gayaZonalHead.setFullName("Gaya Zonal Head");
+        gayaZonalHead.setEmployeeRole(EmployeeRole.REGIONAL_HEADER);
+        gayaZonalHead.setStatus(EmployeeStatus.ACTIVE);
+        gayaZonalHead.setReportingManagerId(stateHead.getId());
+
+        EmployeeScope patnaScope = new EmployeeScope();
+        patnaScope.setEmployee(patnaZonalHead);
+        patnaScope.setScopeType(EmployeeScopeType.ZONE);
+        patnaScope.setStateName("Bihar");
+        patnaScope.setCityOrDistrict("Patna");
+
+        EmployeeScope gayaScope = new EmployeeScope();
+        gayaScope.setEmployee(gayaZonalHead);
+        gayaScope.setScopeType(EmployeeScopeType.ZONE);
+        gayaScope.setStateName("Bihar");
+        gayaScope.setCityOrDistrict("Gaya");
+
+        JwtPrincipal patnaPrincipal = new JwtPrincipal(patnaZonalHead.getId().toString(), "zh.patna", List.of("EMPLOYEE", "REGIONAL_HEADER"));
+        JwtPrincipal gayaPrincipal = new JwtPrincipal(gayaZonalHead.getId().toString(), "zh.gaya", List.of("EMPLOYEE", "REGIONAL_HEADER"));
+
+        User patnaRetailer = new User();
+        patnaRetailer.setId(UUID.randomUUID());
+        patnaRetailer.setUsername("ret.patna.mapped");
+        patnaRetailer.setFullName("Mapped Patna Retailer");
+        patnaRetailer.setStateName("Bihar");
+        patnaRetailer.setCity("Patna");
+        patnaRetailer.setOnboardedByEmployeeId(patnaZonalHead.getId());
+        patnaRetailer.setRoles(Set.of(retailerRole));
+
+        when(employeeRepository.findAll()).thenReturn(List.of(stateHead, patnaZonalHead, gayaZonalHead));
+        when(employeeAuthService.requireActiveAuthenticatedEmployee(patnaPrincipal)).thenReturn(patnaZonalHead);
+        when(employeeAuthService.requireActiveAuthenticatedEmployee(gayaPrincipal)).thenReturn(gayaZonalHead);
+        when(employeeScopeRepository.findByEmployeeId(patnaZonalHead.getId())).thenReturn(List.of(patnaScope));
+        when(employeeScopeRepository.findByEmployeeId(gayaZonalHead.getId())).thenReturn(List.of(gayaScope));
+
+        EmployeePermission allowRet = new EmployeePermission();
+        allowRet.setPermissionCode(EmployeePermissionCatalog.VIEW_RETAILERS);
+        EmployeePermission allowDetails = new EmployeePermission();
+        allowDetails.setPermissionCode(EmployeePermissionCatalog.VIEW_USER_DETAILS);
+        when(permissionRepository.findByEmployeeId(patnaZonalHead.getId())).thenReturn(List.of(allowRet, allowDetails));
+        when(permissionRepository.findByEmployeeId(gayaZonalHead.getId())).thenReturn(List.of(allowRet, allowDetails));
+        grantPermissions(EmployeePermissionCatalog.VIEW_RETAILERS, EmployeePermissionCatalog.VIEW_USER_DETAILS);
+
+        when(userRepository.findById(patnaRetailer.getId())).thenReturn(Optional.of(patnaRetailer));
+        when(walletRepository.findByUserId(patnaRetailer.getId())).thenReturn(Optional.empty());
+        when(walletRepository.findByUserIdIn(any())).thenReturn(List.of());
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenAnswer(inv -> {
+            @SuppressWarnings("unchecked")
+            Set<UUID> ids = inv.getArgument(0);
+            return ids.contains(patnaZonalHead.getId()) ? List.of(patnaRetailer) : List.of();
+        });
+
+        // 1. Assigned Patna Zonal Head sees Patna Retailer
+        assertEquals(1, portalService.listScopedMembers(patnaPrincipal, "RETAILER", null, null).size());
+        // 2. Parent Bihar State Head inherits subordinate Zonal Head visibility
+        assertEquals(1, portalService.listScopedMembers(empPrincipal, "RETAILER", null, null).size());
+        // 3. Sibling Gaya Zonal Head cannot see or fetch Patna Retailer by ID
+        assertTrue(portalService.listScopedMembers(gayaPrincipal, "RETAILER", null, null).isEmpty());
+        assertThrows(AccessDeniedException.class, () -> portalService.getScopedMemberDetail(gayaPrincipal, patnaRetailer.getId()));
+    }
+
+    @Test
+    void reassignmentAwayFromEmployeeImmediatelyRevokesAccessToUserAndDownlines() {
+        User dist = new User();
+        dist.setId(UUID.randomUUID());
+        dist.setUsername("dist.reassigned");
+        dist.setFullName("Reassigned Distributor");
+        dist.setStateName("Bihar");
+        dist.setOnboardedByEmployeeId(stateHead.getId());
+        dist.setRoles(Set.of(distributorRole));
+
+        User connectedRet = new User();
+        connectedRet.setId(UUID.randomUUID());
+        connectedRet.setUsername("ret.connected");
+        connectedRet.setFullName("Connected Retailer");
+        connectedRet.setStateName("Bihar");
+        connectedRet.setParentUser(dist);
+        connectedRet.setOnboardedByEmployeeId(stateHead.getId());
+        connectedRet.setRoles(Set.of(retailerRole));
+
+        grantPermissions(EmployeePermissionCatalog.VIEW_DISTRIBUTORS, EmployeePermissionCatalog.VIEW_RETAILERS, EmployeePermissionCatalog.VIEW_USER_DETAILS);
+        when(userRepository.findById(dist.getId())).thenReturn(Optional.of(dist));
+        when(userRepository.findById(connectedRet.getId())).thenReturn(Optional.of(connectedRet));
+        when(walletRepository.findByUserId(any())).thenReturn(Optional.empty());
+        when(walletRepository.findByUserIdIn(any())).thenReturn(List.of());
+        when(userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(any())).thenAnswer(inv -> {
+            @SuppressWarnings("unchecked")
+            Set<UUID> ids = inv.getArgument(0);
+            List<User> list = new ArrayList<>();
+            if (dist.getOnboardedByEmployeeId() != null && ids.contains(dist.getOnboardedByEmployeeId())) list.add(dist);
+            if (connectedRet.getOnboardedByEmployeeId() != null && ids.contains(connectedRet.getOnboardedByEmployeeId())) list.add(connectedRet);
+            return list;
+        });
+
+        assertEquals(2, portalService.listScopedMembers(empPrincipal, "ALL", null, null).size());
+        assertNotNull(portalService.getScopedMemberDetail(empPrincipal, connectedRet.getId()));
+
+        // Simulate Admin remapping Distributor (+ propagating to downline) away from stateHead to Admin
+        dist.setOnboardedByEmployeeId(null);
+        dist.setOnboardedByEmployeeCode(null);
+        connectedRet.setOnboardedByEmployeeId(null);
+        connectedRet.setOnboardedByEmployeeCode(null);
+
+        assertTrue(portalService.listScopedMembers(empPrincipal, "ALL", null, null).isEmpty());
+        assertThrows(AccessDeniedException.class, () -> portalService.getScopedMemberDetail(empPrincipal, dist.getId()));
+        assertThrows(AccessDeniedException.class, () -> portalService.getScopedMemberDetail(empPrincipal, connectedRet.getId()));
     }
 }

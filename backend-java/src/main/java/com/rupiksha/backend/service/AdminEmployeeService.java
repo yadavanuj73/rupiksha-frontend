@@ -392,7 +392,8 @@ public class AdminEmployeeService {
         Set<UUID> subordinateIds = employeeScopeService.resolveSubordinateEmployeeIds(emp.getId(), allEmployees);
         Set<UUID> hierarchyIds = new LinkedHashSet<>(subordinateIds);
         hierarchyIds.add(emp.getId());
-        List<User> allMemberUsers = userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds).stream()
+        List<User> seedUsers = userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds);
+        List<User> allMemberUsers = expandPartnerDownlines(seedUsers, hierarchyIds).stream()
                 .filter(employeeScopeService::isMemberUser)
                 .toList();
 
@@ -411,7 +412,19 @@ public class AdminEmployeeService {
             String toDate
     ) {
         List<Employee> allEmployees = employeeRepository.findAllByOrderByCreatedAtDesc();
-        List<User> allMemberUsers = userRepository.findAllByOnboardedByEmployeeIdIsNotNullWithParentAndRoles().stream()
+        Set<UUID> allEmpIds = new HashSet<>();
+        for (Employee e : allEmployees) {
+            if (e != null && e.getId() != null) allEmpIds.add(e.getId());
+        }
+        List<User> seedUsers = userRepository.findAllByOnboardedByEmployeeIdIsNotNullWithParentAndRoles();
+        if (seedUsers != null) {
+            for (User u : seedUsers) {
+                if (u != null && u.getOnboardedByEmployeeId() != null) {
+                    allEmpIds.add(u.getOnboardedByEmployeeId());
+                }
+            }
+        }
+        List<User> allMemberUsers = expandPartnerDownlines(seedUsers, allEmpIds).stream()
                 .filter(employeeScopeService::isMemberUser)
                 .toList();
 
@@ -594,6 +607,43 @@ public class AdminEmployeeService {
             }
         }
         return manager;
+    }
+
+    private List<User> expandPartnerDownlines(List<User> seedUsers, Set<UUID> hierarchyIds) {
+        if (seedUsers == null || seedUsers.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, User> collected = new LinkedHashMap<>();
+        for (User u : seedUsers) {
+            if (u != null && u.getId() != null) {
+                collected.put(u.getId(), u);
+            }
+        }
+        if (collected.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> frontier = new ArrayList<>(collected.keySet());
+        Set<UUID> visited = new HashSet<>(collected.keySet());
+        int depth = 0;
+        while (!frontier.isEmpty() && depth++ < 5) {
+            List<User> downlines = userRepository.findByParentUserIdInWithParentAndRoles(frontier);
+            if (downlines == null || downlines.isEmpty()) {
+                break;
+            }
+            List<UUID> nextFrontier = new ArrayList<>();
+            for (User child : downlines) {
+                if (child == null || child.getId() == null || !visited.add(child.getId())) {
+                    continue;
+                }
+                if (child.getOnboardedByEmployeeId() != null && !hierarchyIds.contains(child.getOnboardedByEmployeeId())) {
+                    continue;
+                }
+                collected.put(child.getId(), child);
+                nextFrontier.add(child.getId());
+            }
+            frontier = nextFrontier;
+        }
+        return new ArrayList<>(collected.values());
     }
 
     private RoleName primaryRole(User u) {

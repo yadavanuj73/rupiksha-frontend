@@ -35,6 +35,16 @@ public class AdminUserMappingController {
         return ResponseEntity.ok(userMappingService.searchRetailers(query, pageable));
     }
 
+    @GetMapping("/search-users")
+    public ResponseEntity<Page<UserMappingSearchDto>> searchUsers(
+            @RequestParam(defaultValue = "RETAILER") String role,
+            @RequestParam(required = false, defaultValue = "") String query,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, Math.min(size, 50));
+        return ResponseEntity.ok(userMappingService.searchUsersByRole(role, query, pageable));
+    }
+
     @GetMapping("/search-distributors")
     public ResponseEntity<Page<UserMappingSearchDto>> searchDistributors(
             @RequestParam(required = false, defaultValue = "") String query,
@@ -53,13 +63,25 @@ public class AdminUserMappingController {
         return ResponseEntity.ok(userMappingService.searchSuperDistributors(query, pageable));
     }
 
+    @GetMapping("/search-employees")
+    public ResponseEntity<Page<EmployeeMappingSearchDto>> searchEmployees(
+            @RequestParam(required = false, defaultValue = "") String query,
+            @RequestParam(required = false) String employeeRole,
+            @RequestParam(required = false) UUID userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100));
+        return ResponseEntity.ok(userMappingService.searchEmployees(query, employeeRole, userId, pageable));
+    }
+
     @PostMapping("/map")
     public ResponseEntity<UserMappingResponseDto> mapUser(
             @Valid @RequestBody UserMappingRequest request,
             @AuthenticationPrincipal JwtPrincipal principal) {
-        log.info("Admin {} initiating user mapping: Retailer ID={} to Role={}",
+        UUID targetId = request.getUserId() != null ? request.getUserId() : request.getRetailerId();
+        log.info("Admin {} initiating user mapping: User ID={} (sourceRole={}) to TargetRole={}",
                 principal != null ? principal.username() : "admin",
-                request.getRetailerId(), request.getTargetRole());
+                targetId, request.getSourceRole(), request.getTargetRole());
         UserMappingResponseDto response = userMappingService.mapUser(request, principal);
         return ResponseEntity.ok(response);
     }
@@ -86,9 +108,11 @@ public class AdminUserMappingController {
     public ResponseEntity<Page<UserMappingHistoryDto>> getMappingHistory(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UUID retailerId,
+            @RequestParam(required = false) UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, Math.min(size, 100));
-        return ResponseEntity.ok(userMappingService.getMappingHistory(search, retailerId, pageable));
+        UUID effectiveUserId = userId != null ? userId : retailerId;
+        return ResponseEntity.ok(userMappingService.getMappingHistory(search, effectiveUserId, pageable));
     }
 }

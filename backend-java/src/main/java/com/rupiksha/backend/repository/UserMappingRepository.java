@@ -23,8 +23,12 @@ public interface UserMappingRepository extends JpaRepository<UserMapping, UUID> 
            "LOWER(um.user.fullName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "LOWER(um.user.mobile) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "(um.user.partyCode IS NOT NULL AND LOWER(um.user.partyCode) LIKE LOWER(CONCAT('%', :search, '%'))) OR " +
+           "LOWER(um.userRole) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "(um.previousParentName IS NOT NULL AND LOWER(um.previousParentName) LIKE LOWER(CONCAT('%', :search, '%'))) OR " +
+           "(um.previousParentPartyCode IS NOT NULL AND LOWER(um.previousParentPartyCode) LIKE LOWER(CONCAT('%', :search, '%'))) OR " +
            "(um.newParentName IS NOT NULL AND LOWER(um.newParentName) LIKE LOWER(CONCAT('%', :search, '%'))) OR " +
            "(um.newParentPartyCode IS NOT NULL AND LOWER(um.newParentPartyCode) LIKE LOWER(CONCAT('%', :search, '%'))) OR " +
+           "LOWER(um.newParentRole) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "(um.mappedByAdminUsername IS NOT NULL AND LOWER(um.mappedByAdminUsername) LIKE LOWER(CONCAT('%', :search, '%')))) " +
            "ORDER BY um.createdAt DESC")
     Page<UserMapping> findHistoryWithFilters(@Param("userId") UUID userId,

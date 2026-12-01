@@ -309,11 +309,44 @@ public class EmployeeScopeService {
         if (!isMemberUser(user) || employee == null) {
             return false;
         }
-        UUID onboardedBy = user.getOnboardedByEmployeeId();
-        boolean inEmployeeHierarchy = onboardedBy != null
-                && (employee.getId().equals(onboardedBy)
-                || (subordinateEmployeeIds != null && subordinateEmployeeIds.contains(onboardedBy)));
+        UUID effectiveEmployeeId = resolveEffectiveEmployeeId(user);
+        boolean inEmployeeHierarchy = effectiveEmployeeId != null
+                && (employee.getId().equals(effectiveEmployeeId)
+                || (subordinateEmployeeIds != null && subordinateEmployeeIds.contains(effectiveEmployeeId)));
         return inEmployeeHierarchy && isUserInEmployeeScope(user, employee, scopes);
+    }
+
+    public UUID resolveEffectiveEmployeeId(User user) {
+        if (user == null) {
+            return null;
+        }
+        if (user.getOnboardedByEmployeeId() != null) {
+            return user.getOnboardedByEmployeeId();
+        }
+        Set<UUID> visited = new HashSet<>();
+        if (user.getId() != null) {
+            visited.add(user.getId());
+        }
+        User current = safeGetParentUser(user);
+        int depth = 0;
+        while (current != null && depth++ < 10) {
+            if (current.getOnboardedByEmployeeId() != null) {
+                return current.getOnboardedByEmployeeId();
+            }
+            if (current.getId() != null && !visited.add(current.getId())) {
+                break;
+            }
+            current = safeGetParentUser(current);
+        }
+        return null;
+    }
+
+    private User safeGetParentUser(User u) {
+        try {
+            return u.getParentUser();
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     public boolean isUserInEmployeeScope(User user, Employee employee, List<EmployeeScope> scopes) {

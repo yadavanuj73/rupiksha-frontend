@@ -90,7 +90,10 @@ public class SecurityConfig {
                                 "/api/admin/payout-settings/**",
                                 "/admin/payout-settings/**",
                                 "/api/v1/admin/bank-accounts/**",
-                                "/api/v1/admin/employees/**"
+                                "/api/v1/admin/employees/**",
+                                "/api/v1/admin/user-mapping/**",
+                                "/api/admin/user-mapping/**",
+                                "/admin/user-mapping/**"
                         ).hasRole("ADMIN")
                         .requestMatchers("/api/v1/employee/**").hasRole("EMPLOYEE")
                         .anyRequest().authenticated()

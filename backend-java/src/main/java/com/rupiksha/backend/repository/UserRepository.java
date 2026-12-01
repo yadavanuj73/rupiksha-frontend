@@ -68,7 +68,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
            "LOWER(u.mobile) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "(u.partyCode IS NOT NULL AND LOWER(u.partyCode) LIKE LOWER(CONCAT('%', :search, '%'))) OR " +
            "LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           "LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(CAST(u.id AS string)) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<User> findByRoleAndSearch(@Param("role") RoleName role, @Param("search") String search, Pageable pageable);
 
     @Query("SELECT u FROM User u JOIN u.roles r WHERE r.name = :role AND u.status IN ('ACTIVE', 'APPROVED') AND (" +
@@ -76,7 +77,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
            "LOWER(u.mobile) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "(u.partyCode IS NOT NULL AND LOWER(u.partyCode) LIKE LOWER(CONCAT('%', :search, '%'))) OR " +
            "LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           "LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(CAST(u.id AS string)) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<User> findEligibleParentsByRoleAndSearch(@Param("role") RoleName role, @Param("search") String search, Pageable pageable);
 
     @Query("SELECT u FROM User u WHERE u.id IN :ids AND (" +
@@ -92,6 +94,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.parentUser LEFT JOIN FETCH u.roles WHERE u.onboardedByEmployeeId IN :employeeIds")
     List<User> findByOnboardedByEmployeeIdInWithParentAndRoles(@Param("employeeIds") java.util.Collection<UUID> employeeIds);
+
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.parentUser LEFT JOIN FETCH u.roles WHERE u.parentUser.id IN :parentIds")
+    List<User> findByParentUserIdInWithParentAndRoles(@Param("parentIds") java.util.Collection<UUID> parentIds);
 
     @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.parentUser LEFT JOIN FETCH u.roles WHERE u.onboardedByEmployeeId IS NOT NULL")
     List<User> findAllByOnboardedByEmployeeIdIsNotNullWithParentAndRoles();

@@ -428,6 +428,10 @@ public class AuthServiceImpl implements AuthService {
             user.setAddedByName(parent.getFullName());
             user.setAddedByPartyCode(parent.getPartyCode());
             user.setAddedByRole(parentRole.name());
+            if (parent.getOnboardedByEmployeeId() != null) {
+                user.setOnboardedByEmployeeId(parent.getOnboardedByEmployeeId());
+                user.setOnboardedByEmployeeCode(parent.getOnboardedByEmployeeCode());
+            }
         }
 
         if (isPresent(request.addedByName()) && user.getAddedByName() == null) {

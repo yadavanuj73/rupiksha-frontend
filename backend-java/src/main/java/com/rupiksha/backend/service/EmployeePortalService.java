@@ -699,7 +699,8 @@ public class EmployeePortalService {
         Map<UUID, List<EmployeeScope>> subScopesMap = Map.of();
         if (canViewPerf) {
             Set<UUID> hierarchyIds = new LinkedHashSet<>(directAndIndirectSubordinates);
-            allMemberUsers = userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds).stream()
+            List<User> seedUsers = userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds);
+            allMemberUsers = expandPartnerDownlines(seedUsers, hierarchyIds).stream()
                     .filter(employeeScopeService::isMemberUser)
                     .toList();
             subScopesMap = employeeScopeRepository.findByEmployeeIdIn(directAndIndirectSubordinates).stream()
@@ -800,13 +801,53 @@ public class EmployeePortalService {
     private Map<UUID, User> resolveScopedUsersMap(Employee emp, List<EmployeeScope> scopes, Set<UUID> subordinateIds) {
         Set<UUID> hierarchyIds = new LinkedHashSet<>(subordinateIds);
         hierarchyIds.add(emp.getId());
+        List<User> seedUsers = userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds);
+        List<User> allCandidates = expandPartnerDownlines(seedUsers, hierarchyIds);
+
         Map<UUID, User> result = new LinkedHashMap<>();
-        for (User u : userRepository.findByOnboardedByEmployeeIdInWithParentAndRoles(hierarchyIds)) {
+        for (User u : allCandidates) {
             if (employeeScopeService.isUserInHierarchyAndScope(u, emp, scopes, subordinateIds)) {
                 result.put(u.getId(), u);
             }
         }
         return result;
+    }
+
+    private List<User> expandPartnerDownlines(List<User> seedUsers, Set<UUID> hierarchyIds) {
+        if (seedUsers == null || seedUsers.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, User> collected = new LinkedHashMap<>();
+        for (User u : seedUsers) {
+            if (u != null && u.getId() != null) {
+                collected.put(u.getId(), u);
+            }
+        }
+        if (collected.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> frontier = new ArrayList<>(collected.keySet());
+        Set<UUID> visited = new HashSet<>(collected.keySet());
+        int depth = 0;
+        while (!frontier.isEmpty() && depth++ < 5) {
+            List<User> downlines = userRepository.findByParentUserIdInWithParentAndRoles(frontier);
+            if (downlines == null || downlines.isEmpty()) {
+                break;
+            }
+            List<UUID> nextFrontier = new ArrayList<>();
+            for (User child : downlines) {
+                if (child == null || child.getId() == null || !visited.add(child.getId())) {
+                    continue;
+                }
+                if (child.getOnboardedByEmployeeId() != null && !hierarchyIds.contains(child.getOnboardedByEmployeeId())) {
+                    continue;
+                }
+                collected.put(child.getId(), child);
+                nextFrontier.add(child.getId());
+            }
+            frontier = nextFrontier;
+        }
+        return new ArrayList<>(collected.values());
     }
 
     private Set<String> resolveAllowedTransactionCategories(Set<String> granted, boolean allowReportFallback) {
