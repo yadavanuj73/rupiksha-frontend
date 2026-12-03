@@ -68,29 +68,29 @@ const RetailerDetails = () => {
                 {/* Admin Document Viewer Modal */}
                 <AnimatePresence>
                     {adminViewingDoc && (
-                        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
+                        <div className="fixed inset-0 z-[1000] overflow-y-auto flex items-center justify-center p-3 sm:p-4">
                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/90 backdrop-blur-md" onClick={() => setAdminViewingDoc(null)} />
-                            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden relative z-10 flex flex-col p-8">
-                                <div className="flex justify-between items-center mb-6">
-                                    <div>
-                                        <h3 className="text-2xl font-black text-slate-800 uppercase tracking-tight">{adminViewingDoc.name}</h3>
-                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Reviewing document for {user.businessName}</p>
+                            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="bg-white rounded-3xl sm:rounded-[2.5rem] shadow-2xl w-full max-w-5xl max-h-[92dvh] overflow-y-auto relative z-10 flex flex-col p-4 sm:p-8 my-auto">
+                                <div className="flex justify-between items-start gap-3 mb-4 sm:mb-6">
+                                    <div className="min-w-0">
+                                        <h3 className="text-lg sm:text-2xl font-black text-slate-800 uppercase tracking-tight break-words">{adminViewingDoc.name}</h3>
+                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 truncate">Reviewing document for {user.businessName}</p>
                                     </div>
-                                    <button onClick={() => setAdminViewingDoc(null)} className="p-3 bg-slate-100 hover:bg-slate-200 rounded-full transition-all">
-                                        <X size={24} className="text-slate-600" />
+                                    <button onClick={() => setAdminViewingDoc(null)} className="p-2.5 sm:p-3 bg-slate-100 hover:bg-slate-200 rounded-full transition-all shrink-0">
+                                        <X size={20} className="text-slate-600" />
                                     </button>
                                 </div>
-                                <div className="flex-1 bg-slate-50 rounded-[2rem] overflow-hidden border border-slate-100 flex items-center justify-center">
-                                    <img src={adminViewingDoc.file} alt="KYC Document" className="max-w-full max-h-full object-contain" />
+                                <div className="flex-1 min-h-[200px] sm:min-h-[320px] bg-slate-50 rounded-2xl sm:rounded-[2rem] overflow-hidden border border-slate-100 flex items-center justify-center p-2">
+                                    <img src={adminViewingDoc.file} alt="KYC Document" className="max-w-full max-h-[52dvh] object-contain" />
                                 </div>
-                                <div className="mt-8 flex gap-4 justify-center">
+                                <div className="mt-4 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
                                     <button
                                         onClick={() => {
                                             dataService.verifyDocument(user.username, adminViewingDoc.name, 'Verified');
                                             forceUpdate();
                                             setAdminViewingDoc(null);
                                         }}
-                                        className="px-10 py-4 bg-emerald-500 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-lg shadow-emerald-500/30 flex items-center gap-2 hover:bg-emerald-600 active:scale-95 transition-all"
+                                        className="px-6 sm:px-10 py-3.5 sm:py-4 bg-emerald-500 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 hover:bg-emerald-600 active:scale-95 transition-all"
                                     >
                                         <CheckCircle2 size={18} /> Approve Document
                                     </button>
@@ -100,7 +100,7 @@ const RetailerDetails = () => {
                                             forceUpdate();
                                             setAdminViewingDoc(null);
                                         }}
-                                        className="px-10 py-4 bg-red-500 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-lg shadow-red-500/30 flex items-center gap-2 hover:bg-red-600 active:scale-95 transition-all"
+                                        className="px-6 sm:px-10 py-3.5 sm:py-4 bg-red-500 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-lg shadow-red-500/30 flex items-center justify-center gap-2 hover:bg-red-600 active:scale-95 transition-all"
                                     >
                                         <X size={18} /> Reject Document
                                     </button>

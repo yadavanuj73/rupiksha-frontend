@@ -140,19 +140,19 @@ const Documents = ({ currentUser }) => {
             {/* Document Viewer Modal */}
             <AnimatePresence>
                 {viewingDoc && (
-                    <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm"
+                            className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm"
                             onClick={() => setViewingDoc(null)}
                         />
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.9, opacity: 0 }}
-                            className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden relative z-10 p-8 flex flex-col"
+                            className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[92dvh] overflow-y-auto relative z-10 p-4 sm:p-8 flex flex-col my-auto"
                         >
                             <div className="flex justify-between items-center mb-6">
                                 <div>

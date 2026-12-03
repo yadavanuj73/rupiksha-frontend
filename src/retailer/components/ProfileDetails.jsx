@@ -827,34 +827,35 @@ const ProfileDetails = ({ activeTab = 'business' }) => {
             {/* Email Verification Modal */}
             <AnimatePresence>
                 {showVerifyModal && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+                            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
                             onClick={() => setShowVerifyModal(false)}
                         />
                         <motion.div
                             initial={{ scale: 0.9, y: 20, opacity: 0 }}
                             animate={{ scale: 1, y: 0, opacity: 1 }}
                             exit={{ scale: 0.9, y: 20, opacity: 0 }}
-                            className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden relative z-10 p-8 text-center"
+                            className="bg-white rounded-2xl sm:rounded-[2rem] shadow-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto relative z-10 p-5 sm:p-8 text-center my-auto"
                         >
-                            <div className="mb-6">
-                                <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-100">
-                                    <Mail size={32} />
+                            <div className="mb-5 sm:mb-6">
+                                <div className="w-14 h-14 sm:w-16 sm:h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 border border-blue-100">
+                                    <Mail size={28} />
                                 </div>
-                                <h3 className="text-xl font-black text-slate-800 uppercase tracking-tighter">Verify Your Email</h3>
+                                <h3 className="text-lg sm:text-xl font-black text-slate-800 uppercase tracking-tighter">Verify Your Email</h3>
                                 <p className="text-xs font-bold text-slate-400 mt-2 uppercase tracking-widest">We've sent a 6-digit code to</p>
-                                <p className="text-sm font-black text-blue-600 mt-1">{formData.email}</p>
+                                <p className="text-sm font-black text-blue-600 mt-1 break-all">{formData.email}</p>
                             </div>
 
-                            <div className="flex justify-between gap-2 mb-8">
+                            <div className="grid grid-cols-6 gap-1.5 sm:gap-2 mb-6 sm:mb-8">
                                 {otp.map((digit, idx) => (
                                     <input
                                         key={idx}
                                         type="text"
+                                        inputMode="numeric"
                                         maxLength={1}
                                         value={digit}
                                         onChange={(e) => {
@@ -878,7 +879,7 @@ const ProfileDetails = ({ activeTab = 'business' }) => {
                                                 if (prev) prev.focus();
                                             }
                                         }}
-                                        className="w-12 h-14 border-2 border-slate-100 rounded-xl text-center text-xl font-black text-slate-700 focus:border-blue-600 focus:bg-blue-50 outline-none transition-all shadow-sm"
+                                        className="w-full h-11 sm:h-14 border-2 border-slate-100 rounded-xl text-center text-lg sm:text-xl font-black text-slate-700 focus:border-blue-600 focus:bg-blue-50 outline-none transition-all shadow-sm"
                                     />
                                 ))}
                             </div>

@@ -158,15 +158,15 @@ const Plans = () => {
                         initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
                         className="bg-white border border-slate-100 rounded-[2.5rem] shadow-sm overflow-hidden"
                     >
-                        <div className="px-8 py-6 border-b border-slate-50 flex items-center justify-between bg-slate-50/50">
+                        <div className="px-4 sm:px-8 py-4 sm:py-6 border-b border-slate-50 flex items-center justify-between bg-slate-50/50">
                             <div>
-                                <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight">{selectedCategory}</h3>
+                                <h3 className="text-base sm:text-lg font-black text-slate-800 uppercase tracking-tight">{selectedCategory}</h3>
                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Margin Structure</p>
                             </div>
-                            <ShieldCheck size={28} className="text-[#4a148c] opacity-20" />
+                            <ShieldCheck size={28} className="text-[#4a148c] opacity-20 shrink-0" />
                         </div>
 
-                        <div className="p-8">
+                        <div className="p-4 sm:p-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {currentRates.map((plan, i) => (
                                     <motion.div

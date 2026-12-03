@@ -171,15 +171,15 @@ export default function BankingDetails() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-6">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setShowModal(false)} />
-          <div className="relative z-10 w-full max-w-2xl bg-white rounded-lg shadow-xl p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/30" onClick={() => setShowModal(false)} />
+          <div className="relative z-10 w-full max-w-2xl bg-white rounded-xl sm:rounded-lg shadow-xl p-4 sm:p-6 max-h-[92dvh] overflow-y-auto my-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">Add Bank</h3>
               <button onClick={() => setShowModal(false)} className="text-slate-500">Close</button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-[12px] font-bold text-slate-500">A/c Type</label>
                 <select name="acType" value={form.acType} onChange={handleChange} className="w-full border rounded p-2">

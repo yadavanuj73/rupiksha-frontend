@@ -674,8 +674,8 @@ const CONTACT_CSS = `
 .faq-section { padding: 120px 0; background: #0f172a; color: #fff; }
 .section-center-head h2 { font-size: 3.5rem; font-weight: 950; margin-bottom: 12px; letter-spacing: -2px; }
 .section-center-head p { color: #94a3b8; font-size: 1.15rem; }
-.faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; }
-.faq-card { background: rgba(255,255,255,0.03); padding: 40px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.06); transition: 0.3s; }
+.faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 30px; }
+.faq-card { background: rgba(255,255,255,0.03); padding: clamp(24px, 5vw, 40px); border-radius: 30px; border: 1px solid rgba(255,255,255,0.06); transition: 0.3s; }
 .faq-card:hover { background: rgba(255,255,255,0.06); transform: translateY(-5px); border-color: #10b981; }
 .faq-card h4 { font-size: 1.3rem; font-weight: 800; margin-bottom: 16px; color: #fff; line-height: 1.3; }
 .faq-card p { font-size: 1rem; color: #94a3b8; line-height: 1.7; margin: 0; }
@@ -723,10 +723,11 @@ const CONTACT_CSS = `
     .map-visual { position: relative; height: 400px; width: 100%; order: 2; }
     .map-overlay-card { 
         position: relative; 
-        margin: -60px 20px 40px; 
-        width: calc(100% - 40px); 
-        padding: 30px; 
-        border-radius: 30px; 
+        margin: -48px 16px 32px; 
+        width: calc(100% - 32px); 
+        max-width: 100%;
+        padding: 24px 20px; 
+        border-radius: 24px; 
         box-shadow: 0 20px 50px rgba(0,0,0,0.1); 
         order: 1;
         z-index: 20;

@@ -97,7 +97,7 @@ const LoanApprovals = () => {
 
             {/* Filter / Search Bar */}
             <div className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex flex-wrap items-center gap-4">
-                <div className="flex-1 min-w-[300px] relative">
+                <div className="flex-1 min-w-0 sm:min-w-[260px] w-full sm:w-auto relative">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                     <input 
                         type="text" 

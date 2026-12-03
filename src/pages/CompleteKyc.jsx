@@ -294,7 +294,7 @@ export default function CompleteKyc() {
       <div className="max-w-4xl mx-auto space-y-6">
 
         {/* Navbar */}
-        <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-black text-slate-950">
               RK

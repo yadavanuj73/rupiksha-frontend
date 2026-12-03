@@ -55,7 +55,7 @@ function GrandSuccessScreen({ title, subtitle, details = [], onReset, resetLabel
     return (
         <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-md" style={{ fontFamily: "'Inter', sans-serif" }}>
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/90 backdrop-blur-md overflow-y-auto" style={{ fontFamily: "'Inter', sans-serif" }}>
 
             {DOTS.map((d, i) => (
                 <motion.div key={i} animate={{ y: [0, -18, 0], opacity: [0.3, 0.8, 0.3] }}
@@ -64,7 +64,7 @@ function GrandSuccessScreen({ title, subtitle, details = [], onReset, resetLabel
             ))}
 
             <motion.div initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.8, y: 30 }} transition={{ type: 'spring', damping: 20 }}
-                className="bg-white rounded-3xl p-8 max-w-md w-full text-center relative overflow-hidden shadow-2xl border border-slate-100">
+                className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full max-h-[92dvh] overflow-y-auto text-center relative shadow-2xl border border-slate-100 my-auto">
 
                 <div className="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500" />
 

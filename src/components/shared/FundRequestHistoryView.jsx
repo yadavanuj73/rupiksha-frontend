@@ -108,10 +108,10 @@ const FundRequestHistoryView = () => {
     return (
         <div className="w-full max-w-5xl mx-auto space-y-4">
             {/* Header & Controls */}
-            <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-100 shadow-sm flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+                <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
                     {/* Search */}
-                    <div className="relative flex-1 max-w-sm">
+                    <div className="relative flex-1 min-w-0 sm:min-w-[220px] max-w-sm">
                         <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
                             type="text"
@@ -123,12 +123,12 @@ const FundRequestHistoryView = () => {
                     </div>
 
                     {/* Status Tabs */}
-                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                    <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl max-w-full">
                         {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map(st => (
                             <button
                                 key={st}
                                 onClick={() => setStatusFilter(st)}
-                                className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                                className={`px-2.5 sm:px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
                                     statusFilter === st
                                         ? 'bg-white text-slate-900 shadow-sm'
                                         : 'text-slate-500 hover:text-slate-800'
@@ -154,8 +154,94 @@ const FundRequestHistoryView = () => {
                 </div>
             </div>
 
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-3">
+                {filtered.map(req => (
+                    <div key={req.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="font-mono text-xs text-slate-900 font-bold">#{req.id?.slice(0, 8)}</span>
+                                    <button
+                                        onClick={() => copyText(req.id, `id-m-${req.id}`)}
+                                        className="p-1 hover:bg-slate-200/60 rounded text-slate-400 hover:text-slate-700"
+                                        title="Copy full Request ID"
+                                    >
+                                        {copiedField === `id-m-${req.id}` ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                                    </button>
+                                </div>
+                                <p className="text-[10px] text-slate-400 font-medium mt-0.5">{fmtDateTime(req.createdAt)}</p>
+                            </div>
+                            <div className="text-right shrink-0 space-y-1">
+                                <p className="text-sm font-black text-slate-900">{fmtINR(req.amount)}</p>
+                                {getStatusBadge(req.status)}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">UTR / Ref</p>
+                                <div className="flex items-center gap-1 mt-0.5 min-w-0">
+                                    <span className="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 truncate">
+                                        {req.utrNumber || '—'}
+                                    </span>
+                                    {req.utrNumber && (
+                                        <button
+                                            onClick={() => copyText(req.utrNumber, `utr-m-${req.id}`)}
+                                            className="p-1 hover:bg-slate-200/60 rounded text-slate-400 hover:text-slate-700 shrink-0"
+                                            title="Copy UTR"
+                                        >
+                                            {copiedField === `utr-m-${req.id}` ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payment Mode</p>
+                                <p className="font-bold text-slate-800 mt-0.5 truncate">{req.method || 'IMPS'} • {req.paymentBank || 'Remitting Bank'}</p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receiving Account</p>
+                                <p className="font-bold text-slate-800 mt-0.5 truncate">{req.receivingBankName || 'Company Bank'}</p>
+                                <p className="font-mono text-[10px] text-slate-400">{req.receivingAccountMasked || '—'}</p>
+                            </div>
+                            <div className="flex items-end justify-start min-[380px]:justify-end">
+                                {req.hasProof ? (
+                                    <button
+                                        onClick={() => setPreviewItem(req)}
+                                        className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                                    >
+                                        <ImageIcon size={13} /> View Slip
+                                    </button>
+                                ) : (
+                                    <span className="text-[10px] text-slate-400 font-medium">No Proof</span>
+                                )}
+                            </div>
+                        </div>
+
+                        {req.status === 'REJECTED' && (
+                            <p className="text-[11px] font-medium text-rose-700 bg-rose-50/80 p-2 rounded-lg border border-rose-100 break-words">
+                                <strong>Reason:</strong> {req.rejectionReason || req.adminRemark || 'Declined by Admin'}
+                            </p>
+                        )}
+                        {req.status === 'APPROVED' && req.adminRemark && (
+                            <p className="text-[11px] text-slate-500 break-words">{req.adminRemark}</p>
+                        )}
+                    </div>
+                ))}
+                {filtered.length === 0 && (
+                    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm py-12 px-4 text-center text-slate-400 font-medium">
+                        <FileText size={32} className="mx-auto text-slate-300 mb-2" />
+                        <p className="text-sm font-bold text-slate-700">No fund requests found</p>
+                        <p className="text-xs text-slate-400 mt-1">
+                            {search ? 'Try adjusting your search criteria.' : 'Your submitted fund requests will appear here.'}
+                        </p>
+                    </div>
+                )}
+            </div>
+
             {/* Table */}
-            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <div className="hidden md:block bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
                     <table className="w-full text-left text-xs">
                         <thead>

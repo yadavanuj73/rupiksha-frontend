@@ -25,19 +25,19 @@ const DistributorDetails = () => {
     const assignedRetailers = dist.assignedRetailers || [];
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] font-['Inter',sans-serif] p-8">
-            <div className="max-w-7xl mx-auto space-y-8">
+        <div className="min-h-screen bg-[#f8fafc] font-['Inter',sans-serif] p-4 sm:p-8">
+            <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
                 {/* Header with Back Button */}
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                     <button
                         onClick={() => navigate('/admin')}
-                        className="bg-white p-3 rounded-full shadow-sm border border-slate-200 hover:bg-slate-50 transition-colors"
+                        className="bg-white p-2.5 sm:p-3 rounded-full shadow-sm border border-slate-200 hover:bg-slate-50 transition-colors shrink-0"
                     >
                         <ArrowLeft size={20} className="text-slate-600" />
                     </button>
-                    <div>
-                        <h1 className="text-3xl font-black text-slate-800 tracking-tight">{dist.businessName || 'UNNAMED DISTRIBUTOR'}</h1>
-                        <div className="flex items-center gap-3 mt-1">
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-xl sm:text-3xl font-black text-slate-800 tracking-tight break-words">{dist.businessName || 'UNNAMED DISTRIBUTOR'}</h1>
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{dist.mobile}</span>
                             <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
                             <span className="text-[10px] font-black bg-amber-100 text-amber-600 px-2 py-0.5 rounded-full uppercase">{dist.id}</span>
@@ -86,19 +86,19 @@ const DistributorDetails = () => {
                                 assignedRetailers.map((username, i) => {
                                     const retailer = (dataService.getData().users || []).find(u => u.username === username);
                                     return (
-                                        <div key={i} className="bg-white border border-slate-100 p-6 rounded-2xl flex items-center justify-between hover:border-blue-200 hover:shadow-md transition-all">
-                                            <div className="flex items-center gap-4">
-                                                <div className="bg-blue-50 p-3 rounded-xl">
-                                                    <Building2 size={24} className="text-blue-600" />
+                                        <div key={i} className="bg-white border border-slate-100 p-4 sm:p-6 rounded-2xl flex flex-wrap items-center justify-between gap-3 hover:border-blue-200 hover:shadow-md transition-all">
+                                            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                                                <div className="bg-blue-50 p-2.5 sm:p-3 rounded-xl shrink-0">
+                                                    <Building2 size={22} className="text-blue-600" />
                                                 </div>
-                                                <div>
-                                                    <div className="text-sm font-black text-slate-800 uppercase tracking-tight">{retailer?.businessName || retailer?.name || username}</div>
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-black text-slate-800 uppercase tracking-tight truncate">{retailer?.businessName || retailer?.name || username}</div>
                                                     <div className="text-[10px] text-slate-400 font-bold uppercase mt-1">{retailer?.mobile}</div>
                                                 </div>
                                             </div>
                                             <button
                                                 onClick={() => navigate(`/admin/retailer/${username}`)}
-                                                className="flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 transition-all"
+                                                className="flex items-center gap-2 bg-slate-900 text-white px-4 sm:px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 transition-all shrink-0"
                                             >
                                                 <Eye size={14} /> Profile
                                             </button>
@@ -118,23 +118,23 @@ const DistributorDetails = () => {
                         <h5 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
                             <FileText size={14} /> Distributor Information
                         </h5>
-                        <div className="bg-white border border-slate-100 p-8 rounded-3xl space-y-6 shadow-sm">
-                            <div className="grid grid-cols-2 gap-8">
-                                <div>
+                        <div className="bg-white border border-slate-100 p-5 sm:p-8 rounded-3xl space-y-6 shadow-sm">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
+                                <div className="min-w-0">
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Owner / Primary Contact</p>
-                                    <p className="text-sm font-black text-slate-800 uppercase">{dist.name}</p>
+                                    <p className="text-sm font-black text-slate-800 uppercase break-words">{dist.name}</p>
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Email Address</p>
-                                    <p className="text-sm font-black text-slate-800">{dist.email}</p>
+                                    <p className="text-sm font-black text-slate-800 break-all">{dist.email}</p>
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">State / Zone</p>
-                                    <p className="text-sm font-black text-slate-800 uppercase">{dist.state}</p>
+                                    <p className="text-sm font-black text-slate-800 uppercase break-words">{dist.state}</p>
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">City / Hub</p>
-                                    <p className="text-sm font-black text-slate-800 uppercase">{dist.city}</p>
+                                    <p className="text-sm font-black text-slate-800 uppercase break-words">{dist.city}</p>
                                 </div>
                             </div>
                         </div>

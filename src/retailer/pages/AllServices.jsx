@@ -142,8 +142,8 @@ const ServiceIcon = ({ service }) => {
     const gradient = service.gradient || serviceColorMap[service.title] || 'from-indigo-500 to-blue-600';
     const shadowColor = gradient.split(' ')[0].replace('from-', '');
     return (
-        <div className={`relative z-10 h-14 w-14 rounded-2xl bg-gradient-to-br ${gradient} text-white shadow-lg shadow-${shadowColor}/25 flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
-            <Icon className="h-7 w-7 drop-shadow-sm" />
+        <div className={`relative z-10 h-11 w-11 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-br ${gradient} text-white shadow-lg shadow-${shadowColor}/25 flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shrink-0`}>
+            <Icon className="h-5 w-5 sm:h-7 sm:w-7 drop-shadow-sm" />
         </div>
     );
 };
@@ -160,7 +160,7 @@ const ServiceCard = ({ service, readOnly, onClick, index }) => {
             whileHover={{ y: -6, scale: 1.02 }}
             whileTap={!readOnly ? { scale: 0.96 } : { scale: 0.99 }}
             onClick={onClick}
-            className="group relative overflow-hidden text-left rounded-3xl border border-slate-200/80 p-5 bg-white/95 backdrop-blur-md shadow-[0_10px_30px_rgba(15,23,42,0.06)] hover:border-indigo-300 hover:shadow-[0_20px_40px_rgba(79,70,229,0.16)] transition-all duration-300 cursor-pointer flex flex-col justify-between"
+            className="group relative overflow-hidden text-left rounded-2xl sm:rounded-3xl border border-slate-200/80 p-3.5 sm:p-5 bg-white/95 backdrop-blur-md shadow-[0_10px_30px_rgba(15,23,42,0.06)] hover:border-indigo-300 hover:shadow-[0_20px_40px_rgba(79,70,229,0.16)] transition-all duration-300 cursor-pointer flex flex-col justify-between min-w-0 h-full"
         >
             {/* BUTTON BUBBLE EFFECT - Animated background circles & hover liquid fill */}
             <div className={`pointer-events-none absolute -bottom-12 -right-12 w-44 h-44 rounded-full bg-gradient-to-tr ${gradient} opacity-0 group-hover:opacity-15 group-hover:scale-[3.2] transition-all duration-700 ease-out blur-xl`} />
@@ -185,10 +185,10 @@ const ServiceCard = ({ service, readOnly, onClick, index }) => {
             {/* Interactive Bubble Ring Glow */}
             <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-indigo-500/0 group-hover:ring-indigo-500/30 transition-all duration-500" />
 
-            <div>
-                <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+                <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
                     <ServiceIcon service={service} />
-                    <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full backdrop-blur-sm shadow-sm border ${
+                    <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full backdrop-blur-sm shadow-sm border shrink-0 max-w-full ${
                         readOnly
                             ? 'bg-blue-50 text-blue-700 border-blue-200/60'
                             : (service.isBbps || service.isBbpsHub)
@@ -199,12 +199,12 @@ const ServiceCard = ({ service, readOnly, onClick, index }) => {
                     </span>
                 </div>
 
-                <h3 className="relative z-10 mt-4 text-[13.5px] font-extrabold text-slate-800 group-hover:text-indigo-950 transition-colors leading-snug min-h-[40px]">
+                <h3 className="relative z-10 mt-3 sm:mt-4 text-xs sm:text-[13.5px] font-extrabold text-slate-800 group-hover:text-indigo-950 transition-colors leading-snug sm:min-h-[40px] break-words">
                     {service.title}
                 </h3>
             </div>
 
-            <div className={`relative z-10 mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+            <div className={`relative z-10 mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider transition-colors ${
                 readOnly
                     ? 'text-blue-600 group-hover:text-blue-700'
                     : 'text-indigo-600 group-hover:text-indigo-700'
@@ -261,20 +261,20 @@ const AllServices = ({ readOnly = false, embedded = false }) => {
     };
 
     return (
-        <div className={embedded ? "" : "p-4 md:p-7 lg:p-10 max-w-[1600px] mx-auto min-h-screen"}>
-            <div className="space-y-8">
+        <div className={embedded ? "min-w-0" : "p-3 sm:p-5 md:p-7 lg:p-10 max-w-[1600px] mx-auto min-h-screen min-w-0"}>
+            <div className="space-y-6 sm:space-y-8">
                 {filteredSections.map((section) => (
-                    <section key={section.key}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-3">
-                                <span className="h-8 w-2 rounded-full bg-blue-600" />
-                                <h2 className="text-xl md:text-2xl font-black text-slate-800">{section.title}</h2>
+                    <section key={section.key} className="min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
+                            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                                <span className="h-6 sm:h-8 w-1.5 sm:w-2 rounded-full bg-blue-600 shrink-0" />
+                                <h2 className="text-lg sm:text-xl md:text-2xl font-black text-slate-800 truncate">{section.title}</h2>
                             </div>
-                            <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500">
+                            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 shrink-0">
                                 {section.services.length} services
                             </span>
                         </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 md:gap-5">
+                        <div className="grid grid-cols-1 min-[350px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
                             {section.services.map((service, index) => (
                                 <ServiceCard
                                     key={`${section.key}-${service.title}`}

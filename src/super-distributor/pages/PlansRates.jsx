@@ -291,7 +291,7 @@ const PlansRates = () => {
                     </div>
 
                     {/* Filter Bar (Matching Photo Row) */}
-                    <div className="bg-white/5 backdrop-blur-md rounded-[2.5rem] p-8 border border-white/10 flex flex-col xl:flex-row items-end gap-6">
+                    <div className="bg-white/5 backdrop-blur-md rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-8 border border-white/10 flex flex-col xl:flex-row items-stretch xl:items-end gap-4 sm:gap-6">
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
                             <div className="space-y-2">
                                 <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">

@@ -206,8 +206,8 @@ const OurMap = () => {
                 </button>
             </div>
 
-            <div className="bg-white border border-slate-100 rounded-[2rem] p-6 shadow-sm flex flex-wrap gap-4 items-end">
-                <div className="flex-1 min-w-[200px] space-y-1.5">
+            <div className="bg-white border border-slate-100 rounded-[2rem] p-4 sm:p-6 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+                <div className="flex-1 w-full sm:w-auto min-w-0 sm:min-w-[180px] space-y-1.5">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1 flex items-center gap-1.5"><Compass size={12} className="text-amber-500" /> Select State</label>
                     <select
                         value={selectedState}
@@ -219,7 +219,7 @@ const OurMap = () => {
                     </select>
                 </div>
 
-                <div className="flex-1 min-w-[200px] space-y-1.5">
+                <div className="flex-1 w-full sm:w-auto min-w-0 sm:min-w-[180px] space-y-1.5">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1 flex items-center gap-1.5"><MapPin size={12} className="text-amber-500" /> Select City</label>
                     <select
                         value={selectedCity}
@@ -232,7 +232,7 @@ const OurMap = () => {
                     </select>
                 </div>
 
-                <div className="flex-1 min-w-[200px] space-y-1.5">
+                <div className="flex-1 w-full sm:w-auto min-w-0 sm:min-w-[180px] space-y-1.5">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1 flex items-center gap-1.5"><Users size={12} className="text-amber-500" /> User Role</label>
                     <select
                         value={selectedRole}
@@ -249,7 +249,7 @@ const OurMap = () => {
                 <button
                     onClick={() => handleSearch()}
                     disabled={loading}
-                    className="bg-[#0d1b2e] text-white px-8 py-3.5 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 group disabled:opacity-50"
+                    className="w-full sm:w-auto justify-center bg-[#0d1b2e] text-white px-8 py-3.5 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 group disabled:opacity-50"
                 >
                     <Search size={16} className={loading ? 'animate-pulse' : 'group-hover:rotate-12 transition-transform'} />
                     {loading ? 'Locating...' : 'Locate Users'}
@@ -258,7 +258,7 @@ const OurMap = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 <div className="lg:col-span-1 space-y-6">
-                    <div className="bg-white border border-slate-100 rounded-[2rem] p-5 shadow-sm overflow-hidden flex flex-col h-[600px]">
+                    <div className="bg-white border border-slate-100 rounded-[2rem] p-5 shadow-sm overflow-hidden flex flex-col h-[360px] lg:h-[600px]">
                         <h3 className="text-[11px] font-black text-slate-800 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                             <Users size={14} className="text-amber-500" /> Matches Found ({filteredUsers.length + unlocatedUsers.length})
                         </h3>

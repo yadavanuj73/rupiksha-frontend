@@ -698,7 +698,7 @@ export default function WalletTransferHistory() {
 
                 {/* Pagination Controls */}
                 {totalPages > 1 && (
-                    <div className="flex items-center justify-between pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                         <span className="text-xs text-slate-500 font-bold">
                             Showing page {page + 1} of {totalPages} ({totalElements} total records)
                         </span>
@@ -809,32 +809,32 @@ export default function WalletTransferHistory() {
 
                             {/* Metadata */}
                             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5 text-xs text-black">
-                                <div className="flex justify-between items-center">
+                                <div className="flex flex-wrap justify-between items-center gap-1.5">
                                     <span className="text-slate-700 font-bold text-[11px]">Reference ID:</span>
-                                    <div className="flex items-center gap-1 font-mono font-black text-black">
+                                    <div className="flex items-center gap-1 font-mono font-black text-black break-all">
                                         <span>{selectedHistoryItem.transferReference}</span>
                                         <button
                                             onClick={() => copyToClipboard(selectedHistoryItem.transferReference)}
-                                            className="text-slate-500 hover:text-black cursor-pointer p-0.5"
+                                            className="text-slate-500 hover:text-black cursor-pointer p-0.5 shrink-0"
                                             title="Copy Reference"
                                         >
                                             {copiedRef ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                                         </button>
                                     </div>
                                 </div>
-                                <div className="flex justify-between items-center">
+                                <div className="flex flex-wrap justify-between items-center gap-1.5">
                                     <span className="text-slate-700 font-bold text-[11px]">Transfer Type:</span>
                                     <span className="font-black text-black">
                                         {selectedHistoryItem.direction === 'SENT' ? 'Outgoing Fund Transfer' : 'Incoming Fund Transfer'}
                                     </span>
                                 </div>
                                 {selectedHistoryItem.remarks && (
-                                    <div className="flex justify-between items-center">
+                                    <div className="flex flex-wrap justify-between items-center gap-1.5">
                                         <span className="text-slate-700 font-bold text-[11px]">Remarks:</span>
-                                        <span className="font-bold text-black text-right max-w-[240px] truncate">{selectedHistoryItem.remarks}</span>
+                                        <span className="font-bold text-black text-right max-w-full sm:max-w-[240px] truncate">{selectedHistoryItem.remarks}</span>
                                     </div>
                                 )}
-                                <div className="flex justify-between items-center">
+                                <div className="flex flex-wrap justify-between items-center gap-1.5">
                                     <span className="text-slate-700 font-bold text-[11px]">Date & Time:</span>
                                     <span className="font-bold text-black">
                                         {selectedHistoryItem.createdAt ? new Date(selectedHistoryItem.createdAt).toLocaleString('en-IN') : 'N/A'}
@@ -842,7 +842,7 @@ export default function WalletTransferHistory() {
                                 </div>
                             </div>
 
-                            <div className="flex gap-2.5 pt-1">
+                            <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-2.5 pt-1">
                                 <button
                                     type="button"
                                     onClick={handlePrintReceipt}

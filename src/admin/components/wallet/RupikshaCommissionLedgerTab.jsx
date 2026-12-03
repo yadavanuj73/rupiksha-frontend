@@ -410,8 +410,8 @@ const RupikshaCommissionLedgerTab = ({ users = [], loading = false, onToast, onR
 
             {/* Distribute Commission Modal */}
             {showDistributeModal && (
-                <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                    <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-hidden">
+                <div className="fixed inset-0 z-[250] overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-y-auto max-h-[92dvh] my-auto">
                         <div className="p-6 bg-gradient-to-r from-pink-600 to-rose-600 text-white flex items-center justify-between">
                             <h3 className="font-black text-base uppercase tracking-tight">Distribute Commission</h3>
                             <button onClick={() => setShowDistributeModal(false)} className="text-white/80 hover:text-white">

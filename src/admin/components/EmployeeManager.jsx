@@ -6,8 +6,9 @@ import {
   Check, Ban, Power, ChevronRight, LogIn, Edit3
 } from 'lucide-react';
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area
+  BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area
 } from 'recharts';
+import ResponsiveChartContainer from '../../components/shared/ResponsiveChartContainer';
 import { adminEmployeeService, employeeAuthService } from '../../services/employeeApiService';
 
 const ROLE_META = {
@@ -902,8 +903,8 @@ export default function EmployeeManager() {
 
       {/* CREATE / EDIT EMPLOYEE & PERMISSION MATRIX MODAL */}
       {showFormModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-5xl w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6 my-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-4">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -1263,9 +1264,9 @@ export default function EmployeeManager() {
 
       {/* EMPLOYEE PERFORMANCE INSPECTOR MODAL */}
       {selectedPerf && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-6">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-5xl w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6 my-auto">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-extrabold text-slate-900">{selectedPerf.fullName}</h3>
@@ -1320,40 +1321,36 @@ export default function EmployeeManager() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="border border-slate-200 rounded-2xl p-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
+              <div className="border border-slate-200 rounded-2xl p-4 min-w-0">
                 <h4 className="text-sm font-extrabold text-slate-900 mb-3">Service-Wise Breakdown</h4>
                 {selectedPerf.serviceBreakdown?.length > 0 ? (
-                  <div className="h-56">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={selectedPerf.serviceBreakdown}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="service" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip />
-                        <Bar dataKey="totalCount" name="Txns" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <ResponsiveChartContainer className="h-56" minHeight={224}>
+                    <BarChart data={selectedPerf.serviceBreakdown}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="service" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="totalCount" name="Txns" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveChartContainer>
                 ) : (
                   <p className="text-xs text-slate-500 py-8 text-center">No transactions recorded in this employee&apos;s hierarchy.</p>
                 )}
               </div>
 
-              <div className="border border-slate-200 rounded-2xl p-4">
+              <div className="border border-slate-200 rounded-2xl p-4 min-w-0">
                 <h4 className="text-sm font-extrabold text-slate-900 mb-3">Date-Wise Performance</h4>
                 {selectedPerf.dailyPerformance?.length > 0 ? (
-                  <div className="h-56">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={selectedPerf.dailyPerformance}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip />
-                        <Area type="monotone" dataKey="totalVolume" name="Volume" stroke="#4f46e5" fill="#e0e7ff" />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <ResponsiveChartContainer className="h-56" minHeight={224}>
+                    <AreaChart data={selectedPerf.dailyPerformance}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Area type="monotone" dataKey="totalVolume" name="Volume" stroke="#4f46e5" fill="#e0e7ff" />
+                    </AreaChart>
+                  </ResponsiveChartContainer>
                 ) : (
                   <p className="text-xs text-slate-500 py-8 text-center">No date-wise metrics recorded yet.</p>
                 )}
@@ -1365,8 +1362,8 @@ export default function EmployeeManager() {
 
       {/* READ-ONLY PERMISSION PREVIEW MODAL */}
       {permPreview && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 space-y-4 my-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
@@ -1403,8 +1400,8 @@ export default function EmployeeManager() {
 
       {/* RESET PASSWORD MODAL */}
       {resetTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 space-y-4 my-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-base font-extrabold text-slate-900">Change Employee Password</h3>
               <button onClick={() => setResetTarget(null)} className="p-1.5 rounded-lg hover:bg-slate-100">

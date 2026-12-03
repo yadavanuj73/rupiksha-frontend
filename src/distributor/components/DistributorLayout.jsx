@@ -4,9 +4,13 @@ import DistributorSidebar from './DistributorSidebar';
 import DistributorTopBar from './DistributorTopBar';
 import { sharedDataService } from '../../services/sharedDataService';
 import { useAuth } from '../../context/AuthContext';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 const DistributorLayout = () => {
+    const isDesktop = useMediaQuery('(min-width: 1024px)');
     const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+    useBodyScrollLock(showMobileSidebar && !isDesktop);
     const [isSidebarLocked, setIsSidebarLocked] = useState(() => {
         try {
             return localStorage.getItem('rupiksha_distributor_sidebar_locked') === 'true';
@@ -15,7 +19,7 @@ const DistributorLayout = () => {
         }
     });
     const [isSidebarHovered, setIsSidebarHovered] = useState(false);
-    const isExpanded = isSidebarLocked || isSidebarHovered;
+    const isExpanded = !isDesktop || isSidebarLocked || isSidebarHovered;
 
     const toggleSidebarLock = () => {
         setIsSidebarLocked(prev => {
@@ -60,7 +64,7 @@ const DistributorLayout = () => {
     }, [user, loading, navigate]);
 
     return (
-        <div className="h-screen bg-[#eef3ff] font-['Inter',sans-serif] overflow-hidden relative">
+        <div className="h-dvh bg-[#eef3ff] font-['Inter',sans-serif] overflow-hidden relative">
             <DistributorTopBar onMenuClick={() => setShowMobileSidebar(v => !v)} />
 
             <DistributorSidebar

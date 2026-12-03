@@ -49,6 +49,7 @@ Ab humein alag se koi config file banane ki zaroorat nahi hai (v4 ka naya featur
 /* ── GLOBAL MOBILE FIXES ── */
 html {
   overflow-x: clip;
+  max-width: 100%;
   /* 'hidden' breaks position:sticky — use 'clip' instead */
   -webkit-text-size-adjust: 100%;
   /* Prevent font scaling on orientation change in iOS */
@@ -62,13 +63,13 @@ html {
 body {
   margin: 0;
   min-width: 320px;
+  max-width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   font-weight: 700;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
-  /* Safe area for notched phones */
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ── PREVENT HORIZONTAL OVERFLOW GLOBALLY ── */
@@ -133,11 +134,51 @@ a {
   }
 }
 
-/* ── SAFE AREA: Bottom nav clearance ── */
+/* ── SAFE AREA & MOBILE POLISH ── */
 @supports (padding: env(safe-area-inset-bottom)) {
   .safe-bottom {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 4rem);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
   }
+}
+
+/* Prevent iOS Safari zoom on focused inputs on mobile without distorting tiny OTP cells */
+@media (max-width: 767px) {
+  @layer base {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([maxlength="1"]),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+}
+
+.rp-scroll-locked {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
+.rp-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+
+.rp-modal-panel {
+  width: 100%;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Global utility for hiding things on extremely small screens */

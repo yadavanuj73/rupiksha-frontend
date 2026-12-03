@@ -167,7 +167,7 @@ function ServiceCard({ serviceKey, data }) {
                     }}>⚡ PRIORITY</span>
                 )}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+            <div className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-1.5">
                 {[
                     ['Today Txn', fmt(todayTxn)],
                     ['Today Amt', `₹${fmt(todayAmt)}`],
@@ -180,9 +180,9 @@ function ServiceCard({ serviceKey, data }) {
                         background: `${cfg.accent}08`, borderRadius: 8,
                         padding: '8px 6px', textAlign: 'center',
                         border: `1px solid ${cfg.accent}15`
-                    }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', marginBottom: 2 }}>{label}</div>
-                        <div style={{ fontSize: 12, fontWeight: 800, color: cfg.accent, fontVariantNumeric: 'tabular-nums' }}>{val}</div>
+                    }} className="min-w-0">
+                        <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', marginBottom: 2 }} className="truncate">{label}</div>
+                        <div style={{ fontSize: 12, fontWeight: 800, color: cfg.accent, fontVariantNumeric: 'tabular-nums' }} className="truncate">{val}</div>
                     </div>
                 ))}
             </div>
@@ -358,7 +358,8 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
                     monthlyTxn: Number(json.bharatConnect?.monthlyTxn || 0),
                     monthlyAmt: Number(json.bharatConnect?.monthlyAmt || 0),
                     monthlyComm: Number(json.bharatConnect?.monthlyComm || 0),
-                }
+                },
+                recentTransactions: Array.isArray(json.recentTransactions) ? json.recentTransactions : []
             };
 
             // Real-time BBPS / Bharat Connect fallback / enrichment
@@ -549,13 +550,13 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
     const dateStr = time.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: 'linear-gradient(145deg, #f0fdf4 0%, #eff6ff 50%, #fefce8 100%)',
-            fontFamily: "'DM Sans', 'Segoe UI', system-ui, sans-serif",
-            color: '#334155',
-            padding: '24px',
-        }}>
+        <div
+            className="min-h-screen p-3 sm:p-5 md:p-6 text-slate-700"
+            style={{
+                background: 'linear-gradient(145deg, #f0fdf4 0%, #eff6ff 50%, #fefce8 100%)',
+                fontFamily: "'DM Sans', 'Segoe UI', system-ui, sans-serif",
+            }}
+        >
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
                 @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
@@ -566,15 +567,15 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
             `}</style>
 
             {/* ── Topbar ── */}
-            <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255,255,255,0.8)',
-                borderRadius: 18, padding: '14px 20px', marginBottom: 22,
-                boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-                position: 'sticky', top: 0, zIndex: 10,
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 sm:px-5 sm:py-3.5 mb-5 lg:sticky lg:top-0 z-10"
+                style={{
+                    background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(16px)',
+                    border: '1px solid rgba(255,255,255,0.8)',
+                    boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+                }}
+            >
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
                     <div style={{
                         width: 36, height: 36, borderRadius: 10,
                         background: 'linear-gradient(135deg, #6366f1, #0ea5e9)',
@@ -617,7 +618,7 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
             </div>
 
             {/* ── KPI Cards Row (4 Columns with Payout Beneficiary Approval) ── */}
-            <div className="live-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginBottom: 16 }}>
+            <div className="live-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 mb-4">
                 <KpiCard title="User Network" icon="👥" accent="#0ea5e9">
                     <StatRow label="Total Registered" value={fmt(liveData.users.total)} accent="#0ea5e9" />
                     <StatRow label="Active / Approved" value={fmt(liveData.users.active)} accent="#10b981" />
@@ -655,7 +656,7 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
             </div>
 
             {/* ── Network Summary ── */}
-            <div className="live-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 16 }}>
+            <div className="live-grid grid grid-cols-1 md:grid-cols-3 mb-4">
                 {[
                     { label: 'Super Distributors', count: localSAs.length, approved: localSAs.filter(isUserActive).length, icon: '👑', color: '#6366f1' },
                     { label: 'Distributors', count: localDists.length, approved: localDists.filter(isUserActive).length, icon: '🏪', color: '#f59e0b' },
@@ -682,7 +683,7 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
             </div>
 
             {/* ── Service Transaction Grid ── */}
-            <div className="live-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)', marginBottom: 16 }}>
+            <div className="live-grid grid grid-cols-1 md:grid-cols-2 mb-4">
                 <ServiceCard serviceKey="AEPS" data={liveData.aeps} />
                 <ServiceCard serviceKey="PAYOUT" data={liveData.payout} />
                 <ServiceCard serviceKey="CMS" data={liveData.cms} />
@@ -708,10 +709,10 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
                         fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 20,
                         background: '#eef2ff', color: '#4f46e5', border: '1px solid #c7d2fe'
                     }}>
-                        {liveData.recentTransactions.length} Recent
+                        {(liveData.recentTransactions || []).length} Recent
                     </span>
                 </div>
-                <ActivityFeed transactions={liveData.recentTransactions} localUsers={allLocalUsers} />
+                <ActivityFeed transactions={liveData.recentTransactions || []} localUsers={allLocalUsers} />
             </div>
 
             {/* ─── Payout Beneficiary Approvals Management Modal ─── */}
@@ -720,12 +721,12 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
                     position: 'fixed', inset: 0, zIndex: 9999,
                     background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(6px)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    padding: 16
+                    padding: 12, overflowY: 'auto'
                 }}>
                     <div style={{
                         background: '#ffffff', borderRadius: 24, border: '1px solid #cbd5e1',
                         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                        width: '100%', maxWidth: 960, maxHeight: '90vh',
+                        width: '100%', maxWidth: 960, maxHeight: '92dvh', margin: 'auto',
                         display: 'flex', flexDirection: 'column', overflow: 'hidden'
                     }}>
                         {/* Modal Header */}

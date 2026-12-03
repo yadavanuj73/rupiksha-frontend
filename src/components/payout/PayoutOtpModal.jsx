@@ -177,7 +177,7 @@ const PayoutOtpModal = ({
         <div className="fixed inset-0 z-[9999] overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm transition-opacity animate-in fade-in duration-200">
             {/* Modal Dialog Box */}
             <div
-                className="relative w-full max-w-[460px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden text-slate-900 flex flex-col my-auto max-h-[calc(100vh-2rem)]"
+                className="relative w-full max-w-[460px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden text-slate-900 flex flex-col my-auto max-h-[calc(100dvh-1.5rem)]"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-payout-otp-title"
@@ -233,7 +233,7 @@ const PayoutOtpModal = ({
                                 {challengeData?.transferMode || 'IMPS'}
                             </span>
                         </div>
-                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs pt-0.5">
+                        <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-x-3 gap-y-1.5 text-xs pt-0.5">
                             <div>
                                 <span className="text-slate-500 block text-[10px] font-medium leading-none mb-0.5">Beneficiary Name:</span>
                                 <span className="font-bold text-black truncate block text-xs">
@@ -309,7 +309,7 @@ const PayoutOtpModal = ({
                     </div>
 
                     {/* Resend Cooldown Section */}
-                    <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1.5 border-t border-slate-100">
                         <span className="text-slate-500 text-[11px]">Didn't receive the SMS code?</span>
                         {cooldown > 0 ? (
                             <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px]">

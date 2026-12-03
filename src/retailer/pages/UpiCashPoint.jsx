@@ -922,7 +922,7 @@ const UpiCashPoint = () => {
                                 </div>
 
                                 {/* UPI Payment Logos Row: Strictly PhonePe, Google Pay, Paytm, BHIM without any captions */}
-                                <div className="grid grid-cols-4 gap-2 pt-1">
+                                <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-2 pt-1">
                                     <div className="h-11 sm:h-12 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex items-center justify-center p-1.5 hover:border-blue-300 transition-colors">
                                         <PhonePeLogo className="h-7 w-auto" />
                                     </div>
@@ -1046,7 +1046,7 @@ const UpiCashPoint = () => {
                         </div>
 
                         {/* RIGHT PART: QR Code Container (Increased size by +30%) & 4 Authentic UPI Logos */}
-                        <div className="w-full md:flex-1 md:min-w-[320px] md:max-w-[370px] shrink-0 flex flex-col items-center justify-center p-3 sm:p-3.5 bg-[#F8FAFC] rounded-2xl border border-slate-100 gap-2 sm:gap-2.5 mx-auto">
+                        <div className="w-full md:flex-1 md:max-w-[370px] shrink-0 flex flex-col items-center justify-center p-3 sm:p-3.5 bg-[#F8FAFC] rounded-2xl border border-slate-100 gap-2 sm:gap-2.5 mx-auto">
                             <div className="bg-white p-2.5 rounded-xl shadow-2xs border border-slate-200/80 flex items-center justify-center">
                                 <img
                                     src={activeTxn.intentLink?.startsWith('data:') ? activeTxn.intentLink : `data:image/png;base64,${activeTxn.intentLink}`}
@@ -1265,12 +1265,12 @@ const UpiCashPoint = () => {
             {/* RECEIPT MODAL */}
             <AnimatePresence>
                 {showReceipt && activeTxn && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200"
+                            className="bg-white rounded-2xl max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl border border-slate-200 my-auto"
                         >
                             {/* Receipt Header */}
                             <div className="bg-slate-900 text-white p-4 text-center relative">

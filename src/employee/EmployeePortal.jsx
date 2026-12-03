@@ -5,14 +5,12 @@ import {
   Network, ShieldCheck, LogOut, Menu, X, RefreshCcw, Search,
   Download, Eye, MapPin, CheckCircle2, XCircle, Clock, AlertTriangle, Lock, Unlock
 } from 'lucide-react';
-import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area
-} from 'recharts';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as XLSX from 'xlsx';
 import { employeeAuthService, employeePortalService } from '../services/employeeApiService';
 import EmployeeOnboardTab from './EmployeeOnboardTab';
 import EmployeeDashboardTab from './EmployeeDashboardTab';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import mainLogo from '../assets/logo rupiksha transprent.png';
 
 const getEmployeeInitials = (emp) => {
@@ -110,6 +108,7 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
   const [loadingTab, setLoadingTab] = useState(false);
   const [bannerError, setBannerError] = useState('');
+  useBodyScrollLock(mobileNavOpen || Boolean(selectedMemberDetail) || Boolean(selectedTxDetail));
   const impersonationMeta = useMemo(() => employeeAuthService.getImpersonationMeta(), []);
 
   const permissionsSet = useMemo(() => new Set(employee?.permissions || []), [employee]);
@@ -1165,8 +1164,8 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
       {/* Member Detail Modal (Read-Only) */}
       {selectedMemberDetail && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 space-y-4 my-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="min-w-0">
                 <h3 className="text-lg font-extrabold text-slate-900 break-words">{selectedMemberDetail.summary.fullName}</h3>
@@ -1196,8 +1195,8 @@ export default function EmployeePortal({ initialEmployee = null }) {
 
       {/* Transaction Detail Modal (Read-Only) */}
       {selectedTxDetail && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 space-y-4 my-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-base font-extrabold text-slate-900">Transaction Details</h3>
               <button onClick={() => setSelectedTxDetail(null)} className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">

@@ -28,6 +28,25 @@ function CoinModel() {
     return <primitive ref={coinRef} object={scene} />;
 }
 
+class CanvasErrorBoundary extends React.Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false };
+    }
+    static getDerivedStateFromError() {
+        return { hasError: true };
+    }
+    componentDidCatch() {
+        // Fallback silently to 2D coin emblem if HDRI/WebGL fails offline
+    }
+    render() {
+        if (this.state.hasError) {
+            return this.props.fallback;
+        }
+        return this.props.children;
+    }
+}
+
 function FlipCard({ card }) {
     const [flipped, setFlipped] = useState(false);
 
@@ -610,7 +629,7 @@ function PartnershipBenefitsSection() {
                 <div
                     style={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
                         gap: "24px",
                     }}
                 >
@@ -718,9 +737,33 @@ const About = () => {
                                     }}>
                                         <div style={{ 
                                             width: '100%', 
-                                            height: '600px',
+                                            height: '100%',
+                                            minHeight: '300px',
+                                            maxHeight: '600px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
                                             position: 'relative'
                                         }}>
+                                            <CanvasErrorBoundary
+                                                fallback={
+                                                    <div style={{
+                                                        width: 'min(260px, 70vw)',
+                                                        height: 'min(260px, 70vw)',
+                                                        borderRadius: '50%',
+                                                        border: '4px solid #e2e8f0',
+                                                        background: '#ffffff',
+                                                        padding: '5px',
+                                                        boxShadow: '0 25px 50px rgba(0, 0, 0, 0.25)'
+                                                    }}>
+                                                        <img
+                                                            src="/cropped_circle_image.png"
+                                                            alt="Coin"
+                                                            style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+                                                        />
+                                                    </div>
+                                                }
+                                            >
                                             <Canvas 
                                                 dpr={1} 
                                                 camera={{ position: [0, 0, 10], fov: 35 }}
@@ -756,18 +799,21 @@ const About = () => {
                                                     </div>
                                                 </Html>
                                             }>
-                                                    <Stage environment="city" intensity={0.6} contactShadow={false} adjustCamera={1.2}>
-                                                        <PresentationControls 
-                                                            speed={1.5} 
-                                                            global 
-                                                            zoom={0.75} 
-                                                            polar={[-0.2, Math.PI / 4]}
-                                                        >
-                                                            <CoinModel />
-                                                        </PresentationControls>
-                                                    </Stage>
+                                                    <CanvasErrorBoundary fallback={<group><ambientLight intensity={1.8} /><directionalLight position={[5, 5, 5]} intensity={1.2} /><CoinModel /></group>}>
+                                                        <Stage environment="city" intensity={0.6} contactShadow={false} adjustCamera={1.2}>
+                                                            <PresentationControls 
+                                                                speed={1.5} 
+                                                                global 
+                                                                zoom={0.75} 
+                                                                polar={[-0.2, Math.PI / 4]}
+                                                            >
+                                                                <CoinModel />
+                                                            </PresentationControls>
+                                                        </Stage>
+                                                    </CanvasErrorBoundary>
                                                 </Suspense>
                                             </Canvas>
+                                            </CanvasErrorBoundary>
                                         </div>
                                     </div>
 
@@ -1118,10 +1164,12 @@ const ABOUT_CSS = `
   .about-section { padding: 90px 0; }
   .section-title-dissolve { margin-bottom: 22px; }
   .about-sub-plain { font-size: 1rem; line-height: 1.75; }
-  .mv-card-premium { height: auto; min-height: 230px; padding: 28px 24px; border-radius: 24px; }
-  .mv-icon-box { width: 74px; height: 74px; border-radius: 20px; }
-  .mv-content-box h3 { font-size: 1.7rem; }
-  .mv-content-box p { font-size: 1rem; }
+  .mv-card-premium { height: auto; min-height: 210px; padding: 22px 18px; border-radius: 24px; flex-direction: column; text-align: center; gap: 16px; }
+  .mv-icon-box { width: 64px; height: 64px; border-radius: 20px; }
+  .mv-content-box h3 { font-size: 1.5rem; }
+  .mv-content-box p { font-size: 0.95rem; }
+  .mv-scroll-stack { height: auto; }
+  .mv-sticky-wrapper { position: static; }
 }
 `;
 

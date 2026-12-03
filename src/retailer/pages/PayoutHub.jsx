@@ -1875,12 +1875,12 @@ const PayoutHub = () => {
             {/* ─── Processing Live Animation Modal Lock (Visible until response) ─── */}
             <AnimatePresence>
                 {isSubmitting && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md font-sans">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md font-sans overflow-y-auto">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="relative w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-2xl border border-slate-200 overflow-hidden"
+                            className="relative w-full max-w-md rounded-2xl sm:rounded-3xl bg-white p-5 sm:p-8 text-center shadow-2xl border border-slate-200 max-h-[92dvh] overflow-y-auto my-auto"
                         >
                             {/* Ambient Glow */}
                             <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
@@ -1929,10 +1929,10 @@ const PayoutHub = () => {
                             initial={{ opacity: 0, scale: 0.96, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.96, y: 10 }}
-                            className="relative bg-white border border-slate-300 shadow-[0_25px_70px_rgba(0,0,0,0.3)] rounded-2xl md:rounded-3xl w-full max-w-4xl overflow-hidden flex flex-col my-auto max-h-[92vh]"
+                            className="relative bg-white border border-slate-300 shadow-[0_25px_70px_rgba(0,0,0,0.3)] rounded-2xl md:rounded-3xl w-full max-w-4xl overflow-hidden flex flex-col my-auto max-h-[92dvh]"
                         >
                             {/* Top Bar with title & Close Cut Button */}
-                            <div className="px-4 sm:px-6 py-2.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between shrink-0">
+                            <div className="px-4 sm:px-6 py-2.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between gap-2 shrink-0">
                                 <div className="flex items-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                                     <ShieldCheck size={17} className="text-emerald-600 shrink-0" />
                                     <span>Payout Transfer E-Receipt</span>
@@ -2213,7 +2213,7 @@ const PayoutHub = () => {
                             initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            className="relative bg-white border border-slate-300 shadow-2xl rounded-3xl w-full max-w-lg overflow-hidden flex flex-col my-auto"
+                            className="relative bg-white border border-slate-300 shadow-2xl rounded-2xl sm:rounded-3xl w-full max-w-lg max-h-[92dvh] overflow-y-auto flex flex-col my-auto"
                         >
                             {/* Header */}
                             <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">

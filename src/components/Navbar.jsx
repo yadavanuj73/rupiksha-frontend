@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 // Using logo from public folder
 const logo = '/logo rupiksha.png';
 
@@ -7,6 +8,8 @@ export default function Navbar() {
     const navigate = useNavigate();
     const location = useLocation();
     const [menu, setMenu] = useState(false);
+
+    useBodyScrollLock(menu);
 
     const isHome = location.pathname === '/';
 
@@ -72,7 +75,7 @@ export default function Navbar() {
                     <button className="rp-nav__mobile-link" onClick={() => { navigate('/leadership'); setMenu(false); }}>Our Leadership</button>
                     <button className="rp-nav__mobile-link" onClick={() => { navigate('/contact'); setMenu(false); }}>Contact</button>
                     <div style={{ padding: '20px 0' }}>
-                        <button className="rp-btn rp-btn--primary" style={{ width: '100%' }} onClick={() => navigate('/portal')}>
+                        <button className="rp-btn rp-btn--primary rp-btn--sm" style={{ width: '100%', justifyContent: 'center' }} onClick={() => { setMenu(false); navigate('/portal'); }}>
                             Login / Register
                         </button>
                     </div>
@@ -132,6 +135,12 @@ const NAV_CSS = `
   .rp-nav__logo { height: 45px; }
   .rp-nav__desktop { display: none; }
   .rp-nav__burger { display: flex; }
+}
+
+@media(max-width:480px){
+  .rp-nav__inner { padding: 0 12px; }
+  .rp-nav__logo { height: 38px; }
+  .rp-nav__burger { width: 40px; height: 40px; }
 }
 
 @media(max-height: 600px) {

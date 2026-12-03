@@ -1049,7 +1049,7 @@ const Reports = ({ defaultReport = 'aeps_1' }) => {
                             initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl relative border border-slate-200 my-auto z-10 overflow-hidden"
+                            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl relative border border-slate-200 my-auto z-10 max-h-[92dvh] overflow-y-auto"
                         >
                             {/* Close Trigger */}
                             <button 
@@ -1138,7 +1138,7 @@ const Reports = ({ defaultReport = 'aeps_1' }) => {
                                     {/* Timeline Flow */}
                                     <div className="border-t border-slate-100 pt-2 sm:pt-2.5 space-y-1.5">
                                         <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest">Transaction Timeline Progression</p>
-                                        <div className="grid grid-cols-3 gap-2 text-center bg-slate-50/50 p-2 rounded-xl border border-slate-100">
+                                        <div className="grid grid-cols-1 min-[340px]:grid-cols-3 gap-2 text-center bg-slate-50/50 p-2 rounded-xl border border-slate-100">
                                             <div className="flex flex-col items-center">
                                                 <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold shadow-sm mb-0.5">
                                                     ✓

@@ -1137,22 +1137,22 @@ const Distributors = () => {
                 {editingDistributor && (
                     <motion.div
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+                        className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
                     >
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                            className="bg-white w-full max-w-xl rounded-[2.5rem] overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+                            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-[2.5rem] overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col my-auto"
                         >
-                            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                            <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                                 <h3 className="text-base font-black text-slate-800">Edit Distributor Details</h3>
                                 <button onClick={() => setEditingDistributor(null)} className="p-2 text-slate-400 hover:text-slate-800 rounded-xl">
                                     <X size={22} />
                                 </button>
                             </div>
 
-                            <form onSubmit={handleSaveEdit} className="p-6 overflow-y-auto space-y-4 text-xs">
+                            <form onSubmit={handleSaveEdit} className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs">
                                 <div>
                                     <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
                                     <input
@@ -1163,7 +1163,7 @@ const Distributors = () => {
                                         required
                                     />
                                 </div>
-                                <div className="grid grid-cols-2 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
                                         <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Mobile</label>
                                         <input

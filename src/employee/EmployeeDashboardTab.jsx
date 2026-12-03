@@ -28,11 +28,11 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import ResponsiveChartContainer from '../components/shared/ResponsiveChartContainer';
 import { employeePortalService } from '../services/employeeApiService';
 
 const SERVICE_CARD_VISUALS = {
@@ -825,18 +825,16 @@ export default function EmployeeDashboardTab({
         <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-0 overflow-hidden shadow-sm">
           <h3 className="text-sm font-extrabold text-slate-900 mb-4">Service-Wise Volume &amp; Counts</h3>
           {dashboard?.serviceBreakdown?.length > 0 ? (
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dashboard.serviceBreakdown}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="service" tick={{ fontSize: 12, fill: '#334155' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#334155' }} />
-                  <Tooltip />
-                  <Bar dataKey="totalCount" name="Total Txns" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="successCount" name="Success" fill="#10b981" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ResponsiveChartContainer className="h-64" minHeight={256}>
+              <BarChart data={dashboard.serviceBreakdown}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="service" tick={{ fontSize: 12, fill: '#334155' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#334155' }} />
+                <Tooltip />
+                <Bar dataKey="totalCount" name="Total Txns" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="successCount" name="Success" fill="#10b981" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveChartContainer>
           ) : (
             <EmptyState message="No service transactions recorded in your assigned scope yet." />
           )}
@@ -845,24 +843,22 @@ export default function EmployeeDashboardTab({
         <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-0 overflow-hidden shadow-sm">
           <h3 className="text-sm font-extrabold text-slate-900 mb-4">Date-Wise Performance Trend</h3>
           {dashboard?.dailyTrend?.length > 0 ? (
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dashboard.dailyTrend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#334155' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#334155' }} />
-                  <Tooltip />
-                  <Area
-                    type="monotone"
-                    dataKey="totalVolume"
-                    name="Volume (INR)"
-                    stroke="#4f46e5"
-                    fill="#eef2ff"
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            <ResponsiveChartContainer className="h-64" minHeight={256}>
+              <AreaChart data={dashboard.dailyTrend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#334155' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#334155' }} />
+                <Tooltip />
+                <Area
+                  type="monotone"
+                  dataKey="totalVolume"
+                  name="Volume (INR)"
+                  stroke="#4f46e5"
+                  fill="#eef2ff"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveChartContainer>
           ) : (
             <EmptyState message="No daily performance data available yet." />
           )}
@@ -900,7 +896,7 @@ export default function EmployeeDashboardTab({
                     <div
                       key={`feed-${tx.category}-${tx.id}`}
                       onClick={() => permissionsSet.has('VIEW_TRANSACTION_DETAILS') && onOpenTxDetail(tx.id)}
-                      className={`min-w-[245px] max-w-[270px] shrink-0 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:shadow-sm p-3 transition ${
+                      className={`min-w-[220px] sm:min-w-[245px] max-w-[270px] shrink-0 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:shadow-sm p-3 transition ${
                         permissionsSet.has('VIEW_TRANSACTION_DETAILS') ? 'cursor-pointer' : ''
                       }`}
                     >

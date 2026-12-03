@@ -8,12 +8,16 @@ import { useAuth } from '../../context/AuthContext';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, LogOut } from 'lucide-react';
 import RetailerEKYC from './banking/RetailerEKYC';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 const RetailerLayout = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { user: currentUser, loading: authLoading } = useAuth();
+    const isDesktop = useMediaQuery('(min-width: 1024px)');
     const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+    useBodyScrollLock(showMobileSidebar && !isDesktop);
     const [appData, setAppData] = useState(dataService.getData());
     const [isSidebarLocked, setIsSidebarLocked] = useState(() => {
         try {
@@ -239,7 +243,7 @@ const RetailerLayout = () => {
     // KYC checks removed as per request to bypass KYC blocking
 
     return (
-        <div className="h-screen bg-[#f8fafc] font-['Inter',sans-serif] overflow-hidden relative">
+        <div className="h-dvh bg-[#f8fafc] font-['Inter',sans-serif] overflow-hidden relative">
             <Header
                 onAddMoney={() => navigate('/add-money')}
                 onProfileClick={(type) => {
@@ -254,13 +258,13 @@ const RetailerLayout = () => {
             />
 
             <AnimatePresence>
-                {showMobileSidebar && (
+                {showMobileSidebar && !isDesktop && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={() => setShowMobileSidebar(false)}
-                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden"
+                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[65] lg:hidden"
                     />
                 )}
             </AnimatePresence>
@@ -269,17 +273,18 @@ const RetailerLayout = () => {
                 activeTab={activeTab}
                 setActiveTab={handleTabChange}
                 showMobileSidebar={showMobileSidebar}
+                onCloseMobile={() => setShowMobileSidebar(false)}
                 isLocked={isSidebarLocked}
                 setIsLocked={setIsSidebarLocked}
                 isHovered={isSidebarHovered}
                 setIsHovered={setIsSidebarHovered}
             />
 
-            <div className={`h-full flex flex-col overflow-hidden relative pt-[76px] transition-all duration-300 ${
+            <div className={`h-full flex flex-col overflow-hidden relative pt-[72px] sm:pt-[76px] transition-all duration-300 ${
                 isSidebarLocked || isSidebarHovered ? 'lg:ml-[218px]' : 'lg:ml-[56px]'
             }`}>
-                {/* pb-16 lg:pb-0 ensures content not hidden behind mobile bottom nav */}
-                <main className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 pb-16 lg:pb-0">
+                {/* Safe bottom clearance ensures final cards never sit behind MobileBottomNav */}
+                <main className="flex-1 overflow-y-auto overflow-x-clip scrollbar-thin scrollbar-thumb-slate-200 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-4">
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={location.pathname}
@@ -287,7 +292,7 @@ const RetailerLayout = () => {
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.98 }}
                             transition={{ duration: 0.2 }}
-                            className="h-full"
+                            className="min-h-full"
                         >
                             <Outlet />
                         </motion.div>

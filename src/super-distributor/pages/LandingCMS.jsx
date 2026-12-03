@@ -298,17 +298,17 @@ export default function LandingCMS() {
                                         transition={{ duration: 0.28, ease: 'easeInOut' }}
                                         style={{ overflow: 'hidden' }}
                                     >
-                                        <div style={{ paddingLeft: 48, paddingRight: 8, paddingBottom: 32 }}>
+                                        <div className="pl-2 sm:pl-12 pr-1 sm:pr-2 pb-6 sm:pb-8">
 
                                             {/* ── HERO ── */}
                                             {sec.id === 'hero' && (
-                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px 40px' }}>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-x-10 sm:gap-y-6">
                                                     <Field label="Badge Text" value={content.hero.badge} onChange={v => update('hero.badge', v)} icon={Sparkles} hint="Small accent above headline" />
                                                     <Field label="Primary CTA Button" value={content.hero.cta_primary} onChange={v => update('hero.cta_primary', v)} icon={Send} />
-                                                    <div style={{ gridColumn: '1/-1' }}>
+                                                    <div className="md:col-span-2">
                                                         <Field label="Main Headline (HTML allowed)" value={content.hero.headline} onChange={v => update('hero.headline', v)} multiline icon={Type} hint='e.g. <span style="color:#22c55e">Green text</span>' />
                                                     </div>
-                                                    <div style={{ gridColumn: '1/-1' }}>
+                                                    <div className="md:col-span-2">
                                                         <Field label="Sub-headline" value={content.hero.subheadline} onChange={v => update('hero.subheadline', v)} multiline icon={AlignLeft} />
                                                     </div>
                                                     <Field label="Secondary CTA Button" value={content.hero.cta_secondary} onChange={v => update('hero.cta_secondary', v)} icon={Zap} />
@@ -318,7 +318,7 @@ export default function LandingCMS() {
 
                                             {/* ── STATS ── */}
                                             {sec.id === 'stats' && (
-                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px 40px' }}>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-x-10 sm:gap-y-6">
                                                     {content.stats.map((stat, i) => (
                                                         <div key={i} style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: 20, position: 'relative' }}>
                                                             <button onClick={() => removeItem('stats', i)} style={{
@@ -326,7 +326,7 @@ export default function LandingCMS() {
                                                                 background: 'none', border: 'none', cursor: 'pointer',
                                                                 color: '#fca5a5', padding: 4,
                                                             }}><Trash2 size={14} /></button>
-                                                            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '0 20px' }}>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr] gap-3 sm:gap-x-5">
                                                                 <Field label={`Stat ${i + 1} Label`} value={stat.label} onChange={v => updateArr('stats', i, 'label', v)} />
                                                                 <Field label="Value" value={stat.num} onChange={v => updateArr('stats', i, 'num', v)} />
                                                                 <Field label="Suffix" value={stat.suffix} onChange={v => updateArr('stats', i, 'suffix', v)} />
@@ -334,8 +334,9 @@ export default function LandingCMS() {
                                                         </div>
                                                     ))}
                                                     <button onClick={() => addItem('stats', { num: '100', label: 'New Metric', suffix: '+', prefix: '' })}
+                                                        className="md:col-span-2"
                                                         style={{
-                                                            gridColumn: '1/-1', background: 'none', border: 'none',
+                                                            background: 'none', border: 'none',
                                                             display: 'flex', alignItems: 'center', gap: 8,
                                                             color: '#22c55e', fontSize: 12, fontWeight: 800,
                                                             letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer',
@@ -348,7 +349,7 @@ export default function LandingCMS() {
 
                                             {/* ── SERVICES ── */}
                                             {sec.id === 'services' && (
-                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 0 }}>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-0">
                                                     {Object.entries(content.services_visibility).map(([name, visible]) => (
                                                         <Toggle key={name} label={name} value={visible} onChange={v => update(`services_visibility.${name}`, v)} />
                                                     ))}
@@ -359,17 +360,17 @@ export default function LandingCMS() {
                                             {sec.id === 'how' && (
                                                 <div>
                                                     {content.how.map((step, i) => (
-                                                        <div key={i} style={{ display: 'flex', gap: 24, paddingBottom: 24, borderBottom: '1px solid #f1f5f9', marginBottom: 24 }}>
+                                                        <div key={i} className="flex flex-col sm:flex-row gap-3 sm:gap-6 pb-6 border-b border-slate-100 mb-6">
                                                             <div style={{
                                                                 width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
                                                                 background: 'linear-gradient(135deg,#16a34a,#22c55e)',
                                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                                 color: '#fff', fontWeight: 900, fontSize: 13,
                                                             }}>{step.step}</div>
-                                                            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px 24px' }}>
+                                                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-3 sm:gap-x-6 sm:gap-y-3 min-w-0">
                                                                 <Field label="Title" value={step.title} onChange={v => updateArr('how', i, 'title', v)} />
                                                                 <Field label="Colour" value={step.color} type="color" onChange={v => updateArr('how', i, 'color', v)} />
-                                                                <div style={{ gridColumn: '1/-1' }}>
+                                                                <div className="sm:col-span-2">
                                                                     <Field label="Description" value={step.desc} onChange={v => updateArr('how', i, 'desc', v)} multiline />
                                                                 </div>
                                                             </div>
@@ -389,13 +390,13 @@ export default function LandingCMS() {
                                             {sec.id === 'advantages' && (
                                                 <div>
                                                     {content.advantages.map((adv, i) => (
-                                                        <div key={i} style={{ display: 'flex', gap: 20, paddingBottom: 24, borderBottom: '1px solid #f1f5f9', marginBottom: 24, alignItems: 'flex-start' }}>
+                                                        <div key={i} className="flex flex-col sm:flex-row gap-3 sm:gap-5 pb-6 border-b border-slate-100 mb-6 items-start">
                                                             <span style={{ fontSize: 28, lineHeight: 1, flexShrink: 0, marginTop: 4 }}>{adv.icon}</span>
-                                                            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px 24px' }}>
+                                                            <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr] gap-3 sm:gap-x-6 sm:gap-y-3 min-w-0">
                                                                 <Field label="Title" value={adv.title} onChange={v => updateArr('advantages', i, 'title', v)} />
                                                                 <Field label="Icon (emoji)" value={adv.icon} onChange={v => updateArr('advantages', i, 'icon', v)} />
                                                                 <Field label="Colour" value={adv.color} type="color" onChange={v => updateArr('advantages', i, 'color', v)} />
-                                                                <div style={{ gridColumn: '1/-1' }}>
+                                                                <div className="sm:col-span-3">
                                                                     <Field label="Description" value={adv.desc} onChange={v => updateArr('advantages', i, 'desc', v)} multiline />
                                                                 </div>
                                                             </div>
@@ -415,12 +416,12 @@ export default function LandingCMS() {
                                             {sec.id === 'features' && (
                                                 <div>
                                                     {content.features?.map((feat, i) => (
-                                                        <div key={i} style={{ display: 'flex', gap: 20, paddingBottom: 24, borderBottom: '1px solid #f1f5f9', marginBottom: 24, alignItems: 'flex-start' }}>
+                                                        <div key={i} className="flex flex-col sm:flex-row gap-3 sm:gap-5 pb-6 border-b border-slate-100 mb-6 items-start">
                                                             <span style={{ fontSize: 26, lineHeight: 1, flexShrink: 0, marginTop: 4 }}>{feat.icon}</span>
-                                                            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 24px' }}>
+                                                            <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-x-6 sm:gap-y-3 min-w-0">
                                                                 <Field label="Emoji Icon" value={feat.icon} onChange={v => updateArr('features', i, 'icon', v)} />
                                                                 <Field label="Title" value={feat.title} onChange={v => updateArr('features', i, 'title', v)} />
-                                                                <div style={{ gridColumn: '1/-1' }}>
+                                                                <div className="sm:col-span-2">
                                                                     <Field label="Description" value={feat.desc} onChange={v => updateArr('features', i, 'desc', v)} multiline />
                                                                 </div>
                                                             </div>
@@ -438,11 +439,11 @@ export default function LandingCMS() {
 
                                             {/* ── CONTACT ── */}
                                             {sec.id === 'contact' && (
-                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px 40px' }}>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-x-10 sm:gap-y-6">
                                                     <Field label="Phone" value={content.contact.phone} onChange={v => update('contact.phone', v)} icon={Phone} />
                                                     <Field label="Email" value={content.contact.email} onChange={v => update('contact.email', v)} icon={Mail} />
                                                     <Field label="WhatsApp" value={content.contact.whatsapp} onChange={v => update('contact.whatsapp', v)} icon={MessageCircle} />
-                                                    <div style={{ gridColumn: '1/-1' }}>
+                                                    <div className="md:col-span-2">
                                                         <Field label="Office Address" value={content.contact.address} onChange={v => update('contact.address', v)} multiline icon={MapPin} />
                                                     </div>
                                                 </div>
@@ -450,12 +451,12 @@ export default function LandingCMS() {
 
                                             {/* ── COMPANY ── */}
                                             {sec.id === 'company' && (
-                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px 40px' }}>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-x-10 sm:gap-y-6">
                                                     <Field label="Company Name" value={content.company.name} onChange={v => update('company.name', v)} icon={Building2} />
                                                     <Field label="Tagline" value={content.company.tagline} onChange={v => update('company.tagline', v)} icon={Sparkles} />
                                                     <Field label="Founded Year" value={content.company.founded} onChange={v => update('company.founded', v)} icon={Target} />
                                                     <Field label="GST Number" value={content.company.gstin} onChange={v => update('company.gstin', v)} icon={ShieldCheck} />
-                                                    <div style={{ gridColumn: '1/-1' }}>
+                                                    <div className="md:col-span-2">
                                                         <Field label="CIN Number" value={content.company.cin} onChange={v => update('company.cin', v)} icon={Layers} />
                                                     </div>
                                                 </div>
@@ -463,7 +464,7 @@ export default function LandingCMS() {
 
                                             {/* ── VISIBILITY ── */}
                                             {sec.id === 'sections' && (
-                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 0 }}>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-0">
                                                     {Object.entries(content.sections).map(([name, visible]) => (
                                                         <Toggle key={name} label={name.replace(/_/g, ' ')} value={visible} onChange={v => update(`sections.${name}`, v)} />
                                                     ))}

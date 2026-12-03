@@ -21,33 +21,35 @@ export default function MobileBottomNav() {
     };
 
     return (
-        <div
-            className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-t border-slate-100 shadow-[0_-4px_24px_rgba(0,0,0,0.04)]"
+        <nav
+            aria-label="Mobile quick navigation"
+            className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-slate-200/80 shadow-[0_-4px_24px_rgba(0,0,0,0.06)]"
             style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-            <div className="flex items-center justify-around px-2 pt-3 pb-3">
+            <div className="flex items-center justify-around px-1 sm:px-2 pt-2.5 pb-2.5 gap-0.5">
                 {TABS.map(tab => {
                     const active = isActive(tab.path);
                     const Icon = tab.icon;
                     return (
                         <motion.button
                             key={tab.id}
+                            type="button"
                             onClick={() => navigate(tab.path)}
                             whileTap={{ scale: 0.9 }}
-                            className="flex flex-col items-center justify-center gap-1.5 flex-1 relative"
+                            className="flex flex-col items-center justify-center gap-1 flex-1 min-w-0 relative"
                         >
                             <div
-                                className={`flex items-center justify-center w-12 h-8 rounded-2xl transition-all duration-300
+                                className={`flex items-center justify-center w-10 sm:w-12 h-7 sm:h-8 rounded-2xl transition-all duration-300
                                 ${active ? 'bg-blue-50 shadow-sm border border-blue-100' : 'bg-transparent'}`}
                             >
                                 <Icon
-                                    size={20}
+                                    size={18}
                                     strokeWidth={active ? 2.5 : 2}
                                     className={`${active ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
                                 />
                             </div>
                             <span
-                                className={`text-[9px] font-black uppercase tracking-widest transition-colors
+                                className={`text-[9px] font-black uppercase tracking-wider sm:tracking-widest truncate max-w-full transition-colors
                                 ${active ? 'text-slate-800' : 'text-slate-400'}`}
                             >
                                 {tab.label}
@@ -55,13 +57,13 @@ export default function MobileBottomNav() {
                             {active && (
                                 <motion.div
                                     layoutId="bottomNavIndicator"
-                                    className="absolute -top-3 w-8 h-1 rounded-full bg-blue-500 shadow-lg shadow-blue-500/20"
+                                    className="absolute -top-2.5 w-7 h-1 rounded-full bg-blue-500 shadow-lg shadow-blue-500/20"
                                 />
                             )}
                         </motion.button>
                     );
                 })}
             </div>
-        </div>
+        </nav>
     );
 }

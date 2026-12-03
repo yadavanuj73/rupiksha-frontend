@@ -15,10 +15,10 @@ const LedgerTable = ({ title, showRetailerSelector = false }) => {
                 </button>
             </div>
 
-            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm space-y-5">
-                <div className="flex flex-wrap items-center gap-4">
+            <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-5 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                     {showRetailerSelector && (
-                        <div className="min-w-[200px] flex-1">
+                        <div className="w-full sm:w-auto sm:min-w-[200px] sm:flex-1">
                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">Select Retailer</label>
                             <select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-indigo-400">
                                 <option>All Retailers</option>
@@ -27,15 +27,15 @@ const LedgerTable = ({ title, showRetailerSelector = false }) => {
                             </select>
                         </div>
                     )}
-                    <div className="min-w-[150px] flex-1 md:flex-none">
+                    <div className="w-full min-[420px]:w-[calc(50%-0.5rem)] md:w-auto md:min-w-[150px] flex-1 md:flex-none">
                         <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">From Date</label>
                         <input type="date" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold outline-none" />
                     </div>
-                    <div className="min-w-[150px] flex-1 md:flex-none">
+                    <div className="w-full min-[420px]:w-[calc(50%-0.5rem)] md:w-auto md:min-w-[150px] flex-1 md:flex-none">
                         <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">To Date</label>
                         <input type="date" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold outline-none" />
                     </div>
-                    <div className="flex-1 min-w-[200px]">
+                    <div className="w-full sm:w-auto flex-1 min-w-0 sm:min-w-[200px]">
                         <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">Quick Search</label>
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />

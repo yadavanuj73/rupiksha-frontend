@@ -56,11 +56,11 @@ function TxnGrid({ data, accent }) {
     ["Monthly Comm", "₹" + fmtD(data?.monthlyComm)],
   ];
   return (
-    <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:6 }}>
+    <div className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-1.5">
       {fields.map(([label, val]) => (
-        <div key={label} style={{ background:"rgba(255,255,255,0.03)", borderRadius:8, padding:"8px 6px", border:"1px solid rgba(255,255,255,0.06)", textAlign:"center" }}>
-          <div style={{ fontSize:10, color:"#64748b", marginBottom:3 }}>{label}</div>
-          <div style={{ fontSize:12, fontWeight:700, color: accent || "#e2e8f0", fontVariantNumeric:"tabular-nums" }}>{val}</div>
+        <div key={label} style={{ background:"rgba(255,255,255,0.03)", borderRadius:8, padding:"8px 6px", border:"1px solid rgba(255,255,255,0.06)", textAlign:"center" }} className="min-w-0">
+          <div style={{ fontSize:10, color:"#64748b", marginBottom:3 }} className="truncate">{label}</div>
+          <div style={{ fontSize:12, fontWeight:700, color: accent || "#e2e8f0", fontVariantNumeric:"tabular-nums" }} className="truncate">{val}</div>
         </div>
       ))}
     </div>
@@ -121,7 +121,7 @@ export default function DashboardCards({ territory }) {
       <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}`}</style>
 
       {/* Last updated */}
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 }}>
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
         <h2 style={{ color:"#e2e8f0", fontSize:16, fontWeight:700, margin:0 }}>
           📊 Dashboard — <span style={{ color:"#6366f1" }}>{effectiveTerritory.toUpperCase()}</span>
         </h2>
@@ -133,7 +133,7 @@ export default function DashboardCards({ territory }) {
       </div>
 
       {/* Row 1: KPI Cards */}
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:14, marginBottom:14 }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-3.5">
         <Card title="User Details" icon="👥" accent="#06b6d4">
           <StatRow label="Total User"    value={fmt(s.users?.total)}    accent="#06b6d4"/>
           <StatRow label="Active User"   value={fmt(s.users?.active)}   accent="#4ade80"/>
@@ -156,7 +156,7 @@ export default function DashboardCards({ territory }) {
       </div>
 
       {/* Row 2: AEPS + Payout */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom:14 }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-3.5">
         <Card title="AEPS" icon="🏦" accent="#6366f1" priority>
           <TxnGrid data={s.aeps} accent="#818cf8"/>
         </Card>
@@ -166,7 +166,7 @@ export default function DashboardCards({ territory }) {
       </div>
 
       {/* Row 3: CMS + DMT */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom:14 }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-3.5">
         <Card title="CMS" icon="⚡" accent="#f59e0b">
           <TxnGrid data={s.cms} accent="#fbbf24"/>
         </Card>
@@ -176,7 +176,7 @@ export default function DashboardCards({ territory }) {
       </div>
 
       {/* Row 4: Bharat Connect + Other Service */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom:14 }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-3.5">
         <Card title="Bharat Connect" icon="🔗" accent="#06b6d4">
           <TxnGrid data={s.bharatConnect} accent="#22d3ee"/>
         </Card>

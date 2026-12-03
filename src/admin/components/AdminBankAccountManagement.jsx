@@ -567,11 +567,11 @@ const AdminBankAccountManagement = () => {
 
             {/* ── EDIT BANK ACCOUNT MODAL ── */}
             {editItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
+                <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 w-full max-w-xl space-y-5"
+                        className="bg-white rounded-3xl p-4 sm:p-6 shadow-2xl border border-slate-200 w-full max-w-xl space-y-5 max-h-[92dvh] overflow-y-auto my-auto"
                     >
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div className="flex items-center gap-2.5">
@@ -625,7 +625,7 @@ const AdminBankAccountManagement = () => {
                                 {editErrors.accountNumber && <p className="text-[11px] font-bold text-rose-600">{editErrors.accountNumber}</p>}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-black text-slate-900 uppercase tracking-wider">
                                         Bank Name *

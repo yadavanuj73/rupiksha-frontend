@@ -128,7 +128,7 @@ function ServiceCard({ serviceKey, data }) {
                     }}>⚡ PRIORITY</span>
                 )}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+            <div className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-1.5">
                 {[
                     ['Today Txn', fmt(todayTxn)],
                     ['Today Amt', `₹${fmt(todayAmt)}`],
@@ -141,9 +141,9 @@ function ServiceCard({ serviceKey, data }) {
                         background: `${cfg.accent}08`, borderRadius: 8,
                         padding: '8px 6px', textAlign: 'center',
                         border: `1px solid ${cfg.accent}15`
-                    }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', marginBottom: 2 }}>{label}</div>
-                        <div style={{ fontSize: 12, fontWeight: 800, color: cfg.accent, fontVariantNumeric: 'tabular-nums' }}>{val}</div>
+                    }} className="min-w-0">
+                        <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', marginBottom: 2 }} className="truncate">{label}</div>
+                        <div style={{ fontSize: 12, fontWeight: 800, color: cfg.accent, fontVariantNumeric: 'tabular-nums' }} className="truncate">{val}</div>
                     </div>
                 ))}
             </div>
@@ -566,13 +566,13 @@ const DistributorDashboard = () => {
     const totalTodayComm = Object.values(serviceStats).reduce((sum, s) => sum + s.todayComm, 0);
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: 'linear-gradient(145deg, #f0fdf4 0%, #eff6ff 50%, #fefce8 100%)',
-            fontFamily: "'DM Sans', 'Segoe UI', system-ui, sans-serif",
-            color: '#334155',
-            padding: '24px',
-        }}>
+        <div
+            className="min-h-screen p-3 sm:p-5 md:p-6 text-slate-700"
+            style={{
+                background: 'linear-gradient(145deg, #f0fdf4 0%, #eff6ff 50%, #fefce8 100%)',
+                fontFamily: "'DM Sans', 'Segoe UI', system-ui, sans-serif",
+            }}
+        >
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
                 @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
@@ -582,15 +582,15 @@ const DistributorDashboard = () => {
             `}</style>
 
             {/* ── Topbar ── */}
-            <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255,255,255,0.8)',
-                borderRadius: 18, padding: '14px 20px', marginBottom: 22,
-                boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-                position: 'sticky', top: 0, zIndex: 10,
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 sm:px-5 sm:py-3.5 mb-5 lg:sticky lg:top-0 z-10"
+                style={{
+                    background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(16px)',
+                    border: '1px solid rgba(255,255,255,0.8)',
+                    boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+                }}
+            >
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
                     <div style={{
                         width: 36, height: 36, borderRadius: 10,
                         background: 'linear-gradient(135deg, #6366f1, #0ea5e9)',
@@ -638,7 +638,7 @@ const DistributorDashboard = () => {
             </div>
 
             {/* ── KPI Cards Row (4 Columns with Payout Beneficiary Status) ── */}
-            <div className="live-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginBottom: 16 }}>
+            <div className="live-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 mb-4">
                 <KpiCard title="User Network" icon="👥" accent="#0ea5e9">
                     <StatRow label="Total Registered" value={fmt(retailers.length)} accent="#0ea5e9" />
                     <StatRow label="Active / Approved" value={fmt(activeRetailers)} accent="#10b981" />
@@ -678,7 +678,7 @@ const DistributorDashboard = () => {
 
 
             {/* ── Service Transaction Grid ── */}
-            <div className="live-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)', marginBottom: 16 }}>
+            <div className="live-grid grid grid-cols-1 md:grid-cols-2 mb-4">
                 <ServiceCard serviceKey="AEPS" data={serviceStats.AEPS} />
                 <ServiceCard serviceKey="PAYOUT" data={serviceStats.PAYOUT} />
                 <ServiceCard serviceKey="CMS" data={serviceStats.CMS} />
@@ -811,7 +811,7 @@ const DistributorDashboard = () => {
                                 ))}
                             </div>
 
-                            <div style={{ position: 'relative', width: 240 }}>
+                            <div className="relative w-full sm:w-60">
                                 <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                                 <input
                                     type="text"

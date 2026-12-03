@@ -280,12 +280,12 @@ const ReleaseLockTab = ({ users = [], loading = false, onToast, onRefresh }) => 
             {/* ── Release Lock Modal ── */}
             <AnimatePresence>
                 {selectedUserToRelease && !showPinModal && (
-                    <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-[250] overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full overflow-hidden"
+                            className="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full overflow-y-auto max-h-[92dvh] my-auto"
                         >
                             <div className="p-4 bg-gradient-to-r from-teal-600 to-emerald-600 text-white flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">

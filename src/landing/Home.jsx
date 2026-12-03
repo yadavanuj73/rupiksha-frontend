@@ -848,7 +848,13 @@ export default function Home() {
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&family=DM+Serif+Display:ital@0;1&display=swap');
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+@layer base {
+  .rp-root, .rp-root *, .rp-root *::before, .rp-root *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+}
 html, body { overflow-x: clip; max-width: 100%; }
 
 
@@ -1447,7 +1453,7 @@ html, body { overflow-x: clip; max-width: 100%; }
 .rp-glass-card--1 { top: 15%; right: -60px; transform: rotate(-8deg); border-left: 4px solid #1e3a8a; }
 .rp-glass-card--2 { bottom: 15%; left: -60px; transform: rotate(10deg); border-right: 4px solid #2563eb; }
 
-.rp-hero__actions { display: flex; gap: 12px; margin-top: 40px; align-items: center; flex-wrap: nowrap; }
+.rp-hero__actions { display: flex; gap: 12px; margin-top: 40px; align-items: center; flex-wrap: wrap; }
 .rp-hero__actions .rp-btn { height: 48px; padding: 0 24px; font-size: 15px; white-space: nowrap; }
 .rp-stat-mini { margin-top: 60px; display: flex; align-items: center; gap: 20px; color: #0f172a; }
 .rp-stat-mini b { font-size: 3rem; color: #1e3a8a; font-weight: 950; }
@@ -1510,10 +1516,18 @@ html, body { overflow-x: clip; max-width: 100%; }
   }
   .rp-hero__actions { justify-content:center; }
   .rp-hero__pills { justify-content:center; }
-  .rp-hero__visuals { max-width: 520px; min-height: 550px; margin-top: 40px; margin-bottom: 0; }
+  .rp-hero__visuals { width: 100%; max-width: 520px; min-height: auto; margin: 32px auto 0; justify-content: center; }
+  .rp-hero__char { width: 100%; max-width: 440px; margin-right: 0; }
+  .rp-glass-card--1 { top: 8%; right: 0; transform: rotate(-4deg); width: 170px; height: auto; padding: 14px; }
+  .rp-glass-card--2 { bottom: 8%; left: 0; transform: rotate(4deg); width: 170px; height: auto; padding: 14px; }
   .rp-float-card--1 { top:-10px; left:10px; }
   .rp-float-card--2 { right:0; bottom:80px; }
   .rp-float-card--3 { display:none; }
+}
+@media(max-width:600px){
+  .rp-hero { padding: 112px 4% 40px !important; }
+  .rp-hero__char { max-width: 320px; }
+  .rp-glass-card { display: none; }
 }
 
 /* ═══════════════════════════════════════════
@@ -1836,7 +1850,7 @@ html, body { overflow-x: clip; max-width: 100%; }
   letter-spacing: 2px; margin-bottom: 16px; box-shadow: 0 4px 15px rgba(30,58,138,0.1); 
 }
 .partners-title-glow {
-  font-size: clamp(2.4rem, 6vw, 3.8rem); font-weight: 950; 
+  font-size: clamp(1.75rem, 6vw, 3.8rem); font-weight: 950; 
   background: linear-gradient(135deg, #0f172a, #1e3a8a, #3b82f6, #0f172a);
   background-size: 300% 300%;
   -webkit-background-clip: text;

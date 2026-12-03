@@ -355,42 +355,42 @@ export default function IdPayment() {
   const currentRole = paymentDetails?.role || roleParam || 'RETAILER';
 
   return (
-    <div className="h-screen max-h-screen w-screen bg-slate-100 text-slate-900 flex flex-col font-sans overflow-hidden select-none">
+    <div className="min-h-dvh lg:h-dvh lg:max-h-dvh w-full bg-slate-100 text-slate-900 flex flex-col font-sans overflow-x-clip lg:overflow-hidden select-none">
       
       {/* ── Top Navigation Bar (Crisp, Clean, No Overflow) ── */}
-      <header className="w-full h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between z-30 shrink-0 shadow-xs">
+      <header className="w-full min-h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0 shadow-xs">
         <div
-          className="flex items-center gap-3 cursor-pointer"
+          className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0"
           onClick={() => navigate('/')}
         >
           <img
             src="/logo rupiksha.png"
             alt="Rupiksha Logo"
-            style={{ height: '34px', width: 'auto', maxHeight: '34px', objectFit: 'contain' }}
+            className="h-7 sm:h-[34px] w-auto object-contain shrink-0"
           />
-          <div className="border-l border-slate-200 pl-3">
-            <span className="text-xs font-black text-slate-800 uppercase tracking-wider block leading-tight">
+          <div className="border-l border-slate-200 pl-2 sm:pl-3 min-w-0">
+            <span className="text-[11px] sm:text-xs font-black text-slate-800 uppercase tracking-wider block leading-tight truncate">
               Partner Activation
             </span>
-            <span className="text-[10px] text-slate-400 font-semibold block leading-tight">
+            <span className="text-[9px] sm:text-[10px] text-slate-400 font-semibold block leading-tight truncate">
               Secure ID Payment Gateway
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             onClick={() => navigate(getPortalLoginPath(currentRole))}
-            className="text-xs font-bold text-slate-700 hover:text-blue-600 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-blue-400 bg-white transition-all shadow-xs"
+            className="text-[11px] sm:text-xs font-bold text-slate-700 hover:text-blue-600 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-blue-400 bg-white transition-all shadow-xs"
           >
             Back to Login
           </button>
         </div>
       </header>
 
-      {/* ── Main Container (Two-Sided Compact Layout, No Vertical Scroll) ── */}
-      <main className="flex-1 w-full max-w-5xl xl:max-w-6xl mx-auto p-3 sm:p-5 flex items-center justify-center overflow-hidden min-h-0">
-        <div className="w-full h-full max-h-[580px] sm:max-h-[600px] flex items-center justify-center">
+      {/* ── Main Container ── */}
+      <main className="flex-1 w-full max-w-5xl xl:max-w-6xl mx-auto p-3 sm:p-5 flex items-center justify-center overflow-y-auto lg:overflow-hidden min-h-0">
+        <div className="w-full lg:h-full lg:max-h-[600px] flex items-center justify-center my-auto">
           
           {loading ? (
             <div className="bg-white border border-slate-200 rounded-3xl p-10 flex flex-col items-center justify-center space-y-3 shadow-sm text-center w-full max-w-md">

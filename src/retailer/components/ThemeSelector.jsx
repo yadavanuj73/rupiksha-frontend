@@ -37,7 +37,7 @@ const ThemeSelector = () => {
                             initial={{ opacity: 0, y: 15, scale: 0.95, filter: 'blur(10px)' }}
                             animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
                             exit={{ opacity: 0, y: 15, scale: 0.95, filter: 'blur(10px)' }}
-                            className="absolute right-0 mt-4 w-72 bg-white/90 backdrop-blur-2xl rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-white/50 p-6 z-50 overflow-hidden"
+                            className="fixed sm:absolute right-2 sm:right-0 top-[74px] sm:top-auto sm:mt-4 w-[calc(100vw-1rem)] sm:w-72 max-w-[300px] bg-white/90 backdrop-blur-2xl rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-white/50 p-5 sm:p-6 z-50 overflow-hidden"
                             style={{ fontOverfill: 'auto' }}
                         >
                             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent opacity-20" />

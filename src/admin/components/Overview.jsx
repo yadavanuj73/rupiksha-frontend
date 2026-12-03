@@ -227,113 +227,104 @@ const Overview = ({ data = {}, distributors = [], SuperDistributors = [], onNavi
     };
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: '#fcfcf7', // Premium cream background
-            fontFamily: "'Outfit', 'Inter', sans-serif",
-            color: '#18181b',
-            padding: '32px 40px',
-        }}>
+        <div
+            className="min-h-screen p-4 sm:p-6 lg:px-10 lg:py-8 text-[#18181b]"
+            style={{
+                background: '#fcfcf7', // Premium cream background
+                fontFamily: "'Outfit', 'Inter', sans-serif",
+            }}
+        >
             {/* ── Header ────────────────────────────────────────────────────── */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingBottom: 36,
-                ...cardStyle(0)
-            }}>
-                <div>
-                    <h2 className="text-3xl font-black tracking-tight text-slate-800 uppercase">Platform Overview</h2>
-                    <p className="text-slate-500 text-sm font-bold uppercase tracking-widest mt-1">Headquarters Strategic Command Console</p>
+            <div
+                className="flex flex-wrap items-center justify-between gap-4 pb-6 sm:pb-9"
+                style={{
+                    ...cardStyle(0)
+                }}
+            >
+                <div className="min-w-0">
+                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-800 uppercase">Platform Overview</h2>
+                    <p className="text-slate-500 text-xs sm:text-sm font-bold uppercase tracking-widest mt-1">Headquarters Strategic Command Console</p>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                     <button 
                         onClick={fetchDashboardData}
-                        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: '#fff', borderRadius: 16, border: '1px solid #f1f5f9', fontSize: 13, fontWeight: 800, color: '#6366f1', cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', background: '#fff', borderRadius: 16, border: '1px solid #f1f5f9', fontSize: 13, fontWeight: 800, color: '#6366f1', cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}
                     >
                         <RefreshCcw size={14} className={loading ? "animate-spin" : ""} /> Refresh Stats
                     </button>
-                    <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 16, padding: '10px 18px', textAlign: 'right', fontSize: 12, fontWeight: 700, color: '#64748b', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
+                    <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 16, padding: '10px 16px', textAlign: 'right', fontSize: 12, fontWeight: 700, color: '#64748b', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
                         <span className="text-[10px] uppercase font-black tracking-wider text-slate-400">HQ Protocol Status</span> • <span style={{ color: '#10b981' }}>ONLINE</span>
                     </div>
                 </div>
             </div>
 
             {/* ── Transaction Volumes (Today vs Yesterday) ─────────────────────── */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, 1fr)',
-                gap: 24,
-                marginBottom: 32,
-                ...cardStyle(100)
-            }}>
+            <div
+                className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8"
+                style={{
+                    ...cardStyle(100)
+                }}
+            >
                 {/* Today's Stats Card */}
-                <div style={{
-                    background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
-                    borderRadius: 28,
-                    padding: '32px',
-                    color: '#fff',
-                    boxShadow: '0 20px 40px rgba(49, 46, 129, 0.15)',
-                    position: 'relative',
-                    overflow: 'hidden'
-                }}>
+                <div
+                    className="rounded-3xl sm:rounded-[28px] p-5 sm:p-8 text-white relative overflow-hidden"
+                    style={{
+                        background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
+                        boxShadow: '0 20px 40px rgba(49, 46, 129, 0.15)',
+                    }}
+                >
                     <div style={{ position: 'absolute', bottom: '-20%', right: '-10%', width: '220px', height: '220px', background: '#6366f1', borderRadius: '50%', filter: 'blur(80px)', opacity: 0.3 }} />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                    <div className="flex flex-wrap justify-between items-center gap-2 mb-5">
                         <span style={{ fontSize: 11, fontVariantCaps: 'all-petite-caps', fontWeight: 900, textTransform: 'uppercase', letterSpacing: 1.5, color: '#c7d2fe' }}>Today's Live Volume</span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 800, padding: '4px 12px', borderRadius: 20, background: 'rgba(16,185,129,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.2)' }}>
                             <TrendingUp size={12} /> LIVE PROCESSING
                         </span>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 20 }}>
-                        <div>
+                    <div className="grid grid-cols-1 min-[380px]:grid-cols-[1.2fr_0.8fr] gap-4 sm:gap-5">
+                        <div className="min-w-0">
                             <p style={{ fontSize: 12, color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, margin: '0 0 6px' }}>Transaction Volume</p>
-                            <h2 style={{ fontSize: 38, fontWeight: 900, letterSpacing: -1, margin: 0, fontFamily: "'Outfit'" }}>₹ {fmtCur(liveData.todayTxnAmt)}</h2>
+                            <h2 className="text-2xl sm:text-[38px] font-black tracking-tight m-0 break-all" style={{ fontFamily: "'Outfit'" }}>₹ {fmtCur(liveData.todayTxnAmt)}</h2>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p style={{ fontSize: 12, color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, margin: '0 0 6px' }}>Total Swipes</p>
-                            <h2 style={{ fontSize: 38, fontWeight: 900, margin: 0, fontFamily: "'Outfit'" }}>{fmt(liveData.todayTxnCount)}</h2>
+                            <h2 className="text-2xl sm:text-[38px] font-black m-0" style={{ fontFamily: "'Outfit'" }}>{fmt(liveData.todayTxnCount)}</h2>
                         </div>
                     </div>
                 </div>
 
                 {/* Yesterday's Stats Card */}
-                <div style={{
-                    background: '#fff',
-                    border: '1px solid #f1f5f9',
-                    borderRadius: 28,
-                    padding: '32px',
-                    color: '#1e1b4b',
-                    boxShadow: '0 10px 30px rgba(0,0,0,0.01)',
-                    position: 'relative',
-                    overflow: 'hidden'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                <div
+                    className="bg-white border border-slate-100 rounded-3xl sm:rounded-[28px] p-5 sm:p-8 text-[#1e1b4b] relative overflow-hidden"
+                    style={{
+                        boxShadow: '0 10px 30px rgba(0,0,0,0.01)',
+                    }}
+                >
+                    <div className="flex flex-wrap justify-between items-center gap-2 mb-5">
                         <span style={{ fontSize: 11, fontVariantCaps: 'all-petite-caps', fontWeight: 900, textTransform: 'uppercase', letterSpacing: 1.5, color: '#64748b' }}>Yesterday's Closed Volume</span>
                         <span style={{ fontSize: 11, fontWeight: 800, padding: '4px 12px', borderRadius: 20, background: '#f8fafc', color: '#64748b', border: '1px solid #e2e8f0' }}>
                             <FileClock size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: 'text-bottom' }} /> CONSOLIDATED
                         </span>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 20 }}>
-                        <div>
+                    <div className="grid grid-cols-1 min-[380px]:grid-cols-[1.2fr_0.8fr] gap-4 sm:gap-5">
+                        <div className="min-w-0">
                             <p style={{ fontSize: 12, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, margin: '0 0 6px' }}>Transaction Volume</p>
-                            <h2 style={{ fontSize: 38, fontWeight: 900, letterSpacing: -1, margin: 0, color: '#0f172a', fontFamily: "'Outfit'" }}>₹ {fmtCur(liveData.yesterdayTxnAmt)}</h2>
+                            <h2 className="text-2xl sm:text-[38px] font-black tracking-tight m-0 text-[#0f172a] break-all" style={{ fontFamily: "'Outfit'" }}>₹ {fmtCur(liveData.yesterdayTxnAmt)}</h2>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p style={{ fontSize: 12, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, margin: '0 0 6px' }}>Total Swipes</p>
-                            <h2 style={{ fontSize: 38, fontWeight: 900, margin: 0, color: '#0f172a', fontFamily: "'Outfit'" }}>{fmt(liveData.yesterdayTxnCount)}</h2>
+                            <h2 className="text-2xl sm:text-[38px] font-black m-0 text-[#0f172a]" style={{ fontFamily: "'Outfit'" }}>{fmt(liveData.yesterdayTxnCount)}</h2>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* ── Key Metrics Grid ───────────────────────────────────────────── */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: 20,
-                marginBottom: 40,
-                ...cardStyle(200)
-            }}>
+            <div
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 mb-6 sm:mb-10"
+                style={{
+                    ...cardStyle(200)
+                }}
+            >
                 {[
                     { label: 'Total Members', value: totalMembers, desc: `${liveMembers} approved active`, icon: Users, color: '#6366f1', bg: '#eef2ff' },
                     { label: 'Active Members', value: liveMembers, desc: 'Active platform users', icon: ShieldCheck, color: '#10b981', bg: '#ecfdf5' },
@@ -366,21 +357,20 @@ const Overview = ({ data = {}, distributors = [], SuperDistributors = [], onNavi
             </div>
 
             {/* ── Main Layout (Activities & Shortcuts) ───────────────────────── */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1.2fr 0.8fr',
-                gap: 40,
-                ...cardStyle(300)
-            }}>
+            <div
+                className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-5 sm:gap-10"
+                style={{
+                    ...cardStyle(300)
+                }}
+            >
                 {/* Left: Recent Activities */}
-                <div style={{
-                    background: '#fff',
-                    borderRadius: 28,
-                    padding: '32px',
-                    border: '1px solid #f1f5f9',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.01)'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
+                <div
+                    className="bg-white rounded-3xl sm:rounded-[28px] p-5 sm:p-8 border border-slate-100 min-w-0"
+                    style={{
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.01)'
+                    }}
+                >
+                    <div className="flex flex-wrap justify-between items-center gap-2 mb-5 sm:mb-7">
                         <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a' }}>Recent System Activities</h3>
                         <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5 }}>Live Feed Stream</span>
                     </div>
@@ -428,19 +418,14 @@ const Overview = ({ data = {}, distributors = [], SuperDistributors = [], onNavi
 
                 {/* Right: Quick Action Shortcuts */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-                    <div style={{
-                        background: '#fff',
-                        borderRadius: 28,
-                        padding: '32px',
-                        border: '1px solid #f1f5f9',
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.01)'
-                    }}>
+                    <div
+                        className="bg-white rounded-3xl sm:rounded-[28px] p-5 sm:p-8 border border-slate-100 min-w-0"
+                        style={{
+                            boxShadow: '0 4px 20px rgba(0,0,0,0.01)'
+                        }}
+                    >
                         <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginBottom: 24 }}>Quick Operations Console</h3>
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(2, 1fr)',
-                            gap: 16
-                        }}>
+                        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-4">
                             {quickNavigationGroups.map((mod) => (
                                 <ModuleCard key={mod.id} {...mod} onClick={onNavigate} />
                             ))}

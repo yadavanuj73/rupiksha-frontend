@@ -509,25 +509,25 @@ const Approvals = () => {
         };
 
         return (
-            <div className="fixed inset-0 z-[250] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-[250] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
                 <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                    className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col border border-slate-200"
+                    className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl w-full max-w-2xl max-h-[92dvh] overflow-hidden flex flex-col border border-slate-200 my-auto"
                 >
-                    <div className="p-8 border-b bg-slate-50 flex justify-between items-center">
-                        <div>
-                            <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight flex items-center gap-3">
-                                <Eye size={24} className="text-indigo-600" /> 
-                                {type.includes('KYC') ? 'KYC Details' : type + ' Application'}
+                    <div className="p-4 sm:p-8 border-b bg-slate-50 flex justify-between items-center gap-3">
+                        <div className="min-w-0">
+                            <h3 className="text-base sm:text-xl font-black text-slate-800 uppercase tracking-tight flex items-center gap-2 sm:gap-3">
+                                <Eye size={20} className="text-indigo-600 shrink-0" /> 
+                                <span className="truncate">{type.includes('KYC') ? 'KYC Details' : type + ' Application'}</span>
                             </h3>
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
                                 Full details submitted by user
                             </p>
                         </div>
-                        <button onClick={() => setViewingDetail(null)} className="p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-200 rounded-2xl transition-all"><X size={28} /></button>
+                        <button onClick={() => setViewingDetail(null)} className="p-2 sm:p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-200 rounded-2xl transition-all shrink-0"><X size={24} /></button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-8 space-y-8">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6 sm:space-y-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                             {/* Personal Info */}
                             <section className="space-y-4">
                                 <h4 className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.2em] border-b pb-2">Profile Info</h4>
@@ -764,8 +764,8 @@ const Approvals = () => {
             )}
 
             {showDistApprovalModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                    <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+                    <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-2xl shadow-2xl p-5 sm:p-8 w-full max-w-md max-h-[92dvh] overflow-y-auto my-auto">
                         <div className="flex justify-between items-center mb-6">
                             <h3 className="text-xl font-bold text-slate-800">Approve Distributor</h3>
                             <button onClick={() => setShowDistApprovalModal(false)} className="text-slate-400"><X size={24} /></button>
@@ -790,8 +790,8 @@ const Approvals = () => {
             )}
 
             {showSAApprovalModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                    <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+                    <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-2xl shadow-2xl p-5 sm:p-8 w-full max-w-md max-h-[92dvh] overflow-y-auto my-auto">
                         <div className="flex justify-between items-center mb-6">
                             <h3 className="text-xl font-bold text-slate-800">Approve Super Distributor</h3>
                             <button onClick={() => setShowSAApprovalModal(false)} className="text-slate-400"><X size={24} /></button>

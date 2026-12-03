@@ -148,13 +148,13 @@ export default function AadhaarOtpModal({
         : 'XXXX-XXXX-XXXX';
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md font-['Inter',sans-serif]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md font-['Inter',sans-serif] overflow-y-auto">
             <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="bg-white rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-2xl border border-slate-200 relative text-black text-left overflow-hidden"
+                className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl border border-slate-200 relative text-black text-left my-auto"
             >
                 {/* Ambient glow accent */}
                 <div className="pointer-events-none absolute -top-16 -right-16 w-44 h-44 rounded-full bg-gradient-to-br from-blue-500/15 to-indigo-500/20 blur-2xl" />
@@ -200,17 +200,17 @@ export default function AadhaarOtpModal({
                         </strong>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-700">
+                    <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2 text-[11px] font-bold text-slate-700">
                         <div className="flex items-center gap-1 truncate">
                             <Smartphone size={11} className="text-slate-500 shrink-0" />
                             <span className="truncate">Mob: <strong className="text-black">{txnDetails.mobile || 'N/A'}</strong></span>
                         </div>
-                        <div className="flex items-center gap-1 truncate justify-end">
+                        <div className="flex items-center gap-1 truncate min-[340px]:justify-end">
                             <ShieldCheck size={11} className="text-emerald-600 shrink-0" />
                             <span className="truncate"><strong className="text-black">{maskedAadhaar}</strong></span>
                         </div>
                         {txnDetails.bankName && (
-                            <div className="col-span-2 flex items-center gap-1 truncate text-slate-600">
+                            <div className="min-[340px]:col-span-2 flex items-center gap-1 truncate text-slate-600">
                                 <Building size={11} className="text-slate-500 shrink-0" />
                                 <span className="truncate">Bank: <strong className="text-black">{txnDetails.bankName}</strong></span>
                             </div>
@@ -222,7 +222,7 @@ export default function AadhaarOtpModal({
                 <form onSubmit={handleSubmit} className="mt-4 space-y-4">
                     {/* 6 Digit OTP Input Grid */}
                     <div className="space-y-1.5">
-                        <div className="flex justify-between items-center">
+                        <div className="flex flex-wrap justify-between items-center gap-1">
                             <label className="text-xs font-black text-black flex items-center gap-1">
                                 <Lock size={12} className="text-blue-600" />
                                 Enter 6-Digit Aadhaar OTP
@@ -232,7 +232,7 @@ export default function AadhaarOtpModal({
                             </span>
                         </div>
 
-                        <div className="flex justify-between gap-1.5 sm:gap-2" onPaste={handlePaste}>
+                        <div className="grid grid-cols-6 gap-1.5 sm:gap-2" onPaste={handlePaste}>
                             {otp.map((digit, idx) => (
                                 <input
                                     key={idx}
@@ -244,7 +244,7 @@ export default function AadhaarOtpModal({
                                     value={digit}
                                     onChange={(e) => handleOtpChange(idx, e.target.value)}
                                     onKeyDown={(e) => handleKeyDown(idx, e)}
-                                    className="w-11 h-12 sm:w-12 sm:h-13 rounded-2xl border-2 border-slate-300 text-center text-lg sm:text-xl font-black text-black focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-600 transition bg-slate-50 shadow-xs"
+                                    className="w-full h-11 sm:h-13 rounded-xl sm:rounded-2xl border-2 border-slate-300 text-center text-base sm:text-xl font-black text-black focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-600 transition bg-slate-50 shadow-xs"
                                     required
                                 />
                             ))}

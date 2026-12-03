@@ -752,12 +752,12 @@ export default function IdChargeManagement() {
       {/* ── GIVE COUPON MODAL ── */}
       <AnimatePresence>
         {couponModalUser && (
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full overflow-hidden"
+              className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full overflow-y-auto max-h-[92dvh] my-auto"
             >
               {/* Modal Header */}
               <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white flex items-center justify-between">
@@ -995,12 +995,12 @@ export default function IdChargeManagement() {
       {/* ── USER DETAILS MODAL ── */}
       <AnimatePresence>
         {detailsModalUser && (
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full overflow-hidden"
+              className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full overflow-y-auto max-h-[92dvh] my-auto"
             >
               <div className="bg-slate-900 p-5 text-white flex items-center justify-between">
                 <div className="flex items-center gap-2.5">

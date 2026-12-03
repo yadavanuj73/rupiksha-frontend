@@ -36,15 +36,15 @@ export default function CdoOtpModal({
 
     return (
         <AnimatePresence>
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fadeIn">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-sm animate-fadeIn overflow-y-auto">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 10 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                    className="bg-white rounded-3xl border-2 border-slate-300 shadow-2xl w-full max-w-lg overflow-hidden text-black"
+                    className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 shadow-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto text-black my-auto"
                 >
                     {/* Header */}
-                    <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 p-5 text-white flex justify-between items-center">
+                    <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 p-4 sm:p-5 text-white flex justify-between items-center gap-2 sticky top-0 z-10">
                         <div className="flex items-center gap-2.5">
                             <div className="w-9 h-9 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white font-black shadow-inner">
                                 <KeyRound size={18} />

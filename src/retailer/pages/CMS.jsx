@@ -249,19 +249,19 @@ const CMS = () => {
                             </p>
 
                             {/* Merchant Identity Badges (Height & text increased by 30%) */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100 min-w-0">
                                     <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400 block">BC Merchant ID</span>
                                     <span className="text-sm sm:text-base font-black text-slate-800 tracking-tight block mt-1 truncate">{merchantIdDisplay}</span>
                                 </div>
-                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100 min-w-0">
                                     <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400 block">Registered Mobile</span>
-                                    <span className="text-sm sm:text-base font-black text-slate-800 tracking-tight block mt-1">{mobileDisplay}</span>
+                                    <span className="text-sm sm:text-base font-black text-slate-800 tracking-tight block mt-1 truncate">{mobileDisplay}</span>
                                 </div>
-                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100 col-span-2 sm:col-span-1">
+                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100 min-[360px]:col-span-2 sm:col-span-1 min-w-0">
                                     <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400 block">GPS Coordinates</span>
-                                    <span className="text-sm sm:text-base font-black text-slate-800 tracking-tight block mt-1 flex items-center gap-1.5">
-                                        <MapPin size={13} className={coords.acquired ? "text-emerald-500" : "text-amber-500"} />
+                                    <span className="text-sm sm:text-base font-black text-slate-800 tracking-tight mt-1 flex items-center gap-1.5 break-all">
+                                        <MapPin size={13} className={`shrink-0 ${coords.acquired ? "text-emerald-500" : "text-amber-500"}`} />
                                         {coords.latitude}, {coords.longitude}
                                     </span>
                                 </div>
@@ -269,8 +269,8 @@ const CMS = () => {
                         </div>
 
                         {/* Action Panel (Height & content increased by 30%) */}
-                        <div className="lg:col-span-5 flex flex-col justify-center items-stretch space-y-4 sm:space-y-4.5 bg-gradient-to-br from-slate-50 to-indigo-50/40 p-6 sm:p-7 rounded-3xl border border-slate-200/80">
-                            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/60">
+                        <div className="lg:col-span-5 flex flex-col justify-center items-stretch space-y-4 sm:space-y-4.5 bg-gradient-to-br from-slate-50 to-indigo-50/40 p-4 sm:p-6 md:p-7 rounded-2xl sm:rounded-3xl border border-slate-200/80 min-w-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/60">
                                 <span className="text-xs sm:text-[13px] font-black uppercase tracking-wider text-slate-500">Terminal Status</span>
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black uppercase tracking-wider">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Ready To Launch

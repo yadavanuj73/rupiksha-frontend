@@ -76,27 +76,27 @@ const ProofPreviewModal = ({ isOpen, onClose, proofUrl, title = 'Transaction Pro
 
     return (
         <AnimatePresence>
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]"
+                    className="relative w-full max-w-3xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92dvh]"
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
-                        <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 bg-slate-50">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
                                 <ImageIcon size={18} />
                             </div>
-                            <div>
-                                <h3 className="text-sm font-black text-slate-900 tracking-tight">{title}</h3>
-                                <p className="text-[11px] text-slate-500 font-medium truncate max-w-sm">{originalFilename}</p>
+                            <div className="min-w-0">
+                                <h3 className="text-sm font-black text-slate-900 tracking-tight truncate">{title}</h3>
+                                <p className="text-[11px] text-slate-500 font-medium truncate max-w-[180px] sm:max-w-sm">{originalFilename}</p>
                             </div>
                         </div>
 
                         {/* Controls */}
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                             <button
                                 onClick={() => setScale(s => Math.min(s + 0.25, 2.5))}
                                 title="Zoom In"
@@ -138,7 +138,7 @@ const ProofPreviewModal = ({ isOpen, onClose, proofUrl, title = 'Transaction Pro
                     </div>
 
                     {/* Image Viewer Area */}
-                    <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-slate-900/5 min-h-[350px]">
+                    <div className="flex-1 overflow-auto p-3 sm:p-6 flex items-center justify-center bg-slate-900/5 min-h-[200px] sm:min-h-[350px]">
                         {loading && (
                             <div className="flex flex-col items-center gap-3 py-12 text-slate-400">
                                 <Loader2 size={32} className="animate-spin text-blue-600" />

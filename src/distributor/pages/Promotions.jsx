@@ -67,9 +67,9 @@ export const PromotionsList = () => {
 
             {/* Add Modal */}
             {showAdd && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
                     <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                        className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 space-y-4">
+                        className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-8 space-y-4 my-auto">
                         <h2 className="text-lg font-black text-slate-800 uppercase tracking-tight">Add Promotion</h2>
                         <input className="w-full px-4 py-3 border border-slate-200 rounded-xl outline-none focus:border-amber-400 text-sm font-medium text-slate-700"
                             placeholder="Promotion title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />

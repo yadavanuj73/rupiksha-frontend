@@ -200,10 +200,10 @@ function ReceiptModal({ bill, biller, category, txId, onClose }) {
     const catData = CATEGORIES.find(c => c.id === category);
 
     return (
-        <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
-            <motion.div className="w-full max-w-md rounded-3xl overflow-hidden"
+            <motion.div className="w-full max-w-md rounded-2xl sm:rounded-3xl max-h-[92dvh] overflow-y-auto my-auto"
                 initial={{ scale: 0.85, y: 30 }} animate={{ scale: 1, y: 0 }}
                 style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.4)' }}>
                 {/* Header */}
@@ -568,7 +568,7 @@ export default function UtilityBill({ location }) {
                             </div>
 
                             {/* Quick Stats */}
-                            <div className="mt-6 grid grid-cols-3 gap-4">
+                            <div className="mt-6 grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 sm:gap-4">
                                 {[
                                     { icon: Activity, label: 'Live Billers', value: '500+', color: '#10b981' },
                                     { icon: TrendingUp, label: 'Bills Paid Today', value: '1,240', color: NAVY },

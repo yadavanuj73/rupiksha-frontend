@@ -669,11 +669,11 @@ const EnhancedMembersTable = () => {
             </div>
 
             {/* ══════════════════════════════════════════
-                DESKTOP / TABLET TABLE  (md and above)
+                DESKTOP TABLE  (lg and above; mobile/tablet use card view)
             ══════════════════════════════════════════ */}
-            <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <div className="w-full overflow-hidden">
-                    <table className="w-full border-collapse" style={{ tableLayout: 'fixed' }}>
+            <div className="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div className="w-full overflow-x-auto">
+                    <table className="w-full border-collapse min-w-[960px]">
 
                         <thead>
                             <tr className="bg-gradient-to-r from-slate-50 to-slate-100 border-b-2 border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider">
@@ -833,9 +833,9 @@ const EnhancedMembersTable = () => {
             </div>
 
             {/* ══════════════════════════════════════════
-                MOBILE CARDS  (below md)
+                MOBILE / TABLET CARDS  (below lg)
             ══════════════════════════════════════════ */}
-            <div className="block md:hidden space-y-3">
+            <div className="block lg:hidden space-y-3">
                 {loading ? (
                     <div className="bg-white rounded-2xl p-8 border border-slate-100 text-center">
                         <Loader2 className="animate-spin mx-auto text-indigo-400" size={26} />
@@ -941,17 +941,17 @@ const EnhancedMembersTable = () => {
             <AnimatePresence>
                 {showDetailModal && selectedMember && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
+                        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto"
                         onClick={() => setShowDetailModal(false)}>
                         <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-                            className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+                            className="bg-white rounded-2xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto shadow-2xl my-auto"
                             onClick={e => e.stopPropagation()}>
                             <div className="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between">
                                 <h2 className="text-lg font-black text-slate-800">Member Details</h2>
                                 <button onClick={() => setShowDetailModal(false)} className="p-2 hover:bg-slate-100 rounded-lg transition-colors"><X size={18} /></button>
                             </div>
-                            <div className="p-5 space-y-5 text-left">
-                                <div className="grid grid-cols-2 gap-4">
+                            <div className="p-4 sm:p-5 space-y-5 text-left">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <DetailField label="Full Name"  value={selectedMember.fullName} />
                                     <DetailField label="Username"   value={selectedMember.username} mono />
                                     <DetailField label="Mobile"     value={selectedMember.mobile} />
@@ -962,7 +962,7 @@ const EnhancedMembersTable = () => {
                                     return owner ? (
                                         <div className="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 space-y-1">
                                             <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest">Owner / Assigned Distributor</p>
-                                            <div className="grid grid-cols-3 gap-2 pt-1">
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                                                 <DetailField label="Name" value={owner.name} />
                                                 <DetailField label="Party Code" value={owner.partyCode} mono />
                                                 <DetailField label="Mobile" value={owner.mobile} />
@@ -981,7 +981,7 @@ const EnhancedMembersTable = () => {
                                 )}
                                 <div className="border-t border-slate-100 pt-4">
                                     <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">Business</h3>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <DetailField label="Business Name" value={selectedMember.businessName || '—'} />
                                         <DetailField label="Address"       value={selectedMember.addressLine1 || '—'} />
                                         <DetailField label="City"          value={selectedMember.city || '—'} />
@@ -990,10 +990,10 @@ const EnhancedMembersTable = () => {
                                 </div>
                                 <div className="border-t border-slate-100 pt-4">
                                     <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">KYC</h3>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <DetailField label="Aadhaar" value={selectedMember.aadhaarNumber || '—'} />
                                         <DetailField label="PAN"     value={selectedMember.panNumber || '—'} />
-                                        <div className="col-span-2 space-y-1">
+                                        <div className="sm:col-span-2 space-y-1">
                                             <p className="text-[10px] font-semibold text-slate-400 uppercase">KYC Status</p>
                                             <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
                                                 selectedMember.kycStatus === 'APPROVED' ? 'bg-green-100 text-green-700' :
@@ -1053,7 +1053,7 @@ const EnhancedMembersTable = () => {
                                 </div>
                                 <div className="border-t border-slate-100 pt-4">
                                     <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">Wallet & Stats</h3>
-                                    <div className="grid grid-cols-3 gap-3">
+                                    <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-3">
                                         {[
                                             { label: 'Balance',   val: `₹${selectedMember.walletBalance?.toLocaleString('en-IN') || '0'}` },
                                             { label: 'AEPS Txns', val: selectedMember.totalAepsTxnCount || 0 },
@@ -1176,16 +1176,16 @@ const EnhancedMembersTable = () => {
             <AnimatePresence>
                 {showEditModal && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
+                        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] overflow-y-auto flex items-center justify-center z-50 p-3 sm:p-4"
                         onClick={() => setShowEditModal(false)}>
                         <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-                            className="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
+                            className="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[92dvh] overflow-y-auto my-auto"
                             onClick={e => e.stopPropagation()}>
-                            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
                                 <h2 className="text-lg font-black text-slate-800">Edit Member</h2>
-                                <button onClick={() => setShowEditModal(false)} className="p-2 hover:bg-slate-100 rounded-lg"><X size={18} /></button>
+                                <button onClick={() => setShowEditModal(false)} className="p-2 hover:bg-slate-100 rounded-lg shrink-0"><X size={18} /></button>
                             </div>
-                            <div className="p-5 grid grid-cols-2 gap-4 text-left">
+                            <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 text-left">
                                 {[
                                     { label: 'Full Name',     key: 'fullName' },
                                     { label: 'Email',         key: 'email' },
@@ -1272,16 +1272,16 @@ const EnhancedMembersTable = () => {
             <AnimatePresence>
                 {activeLightboxImg && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
+                        className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-3 sm:p-4 overflow-y-auto"
                         onClick={() => setActiveLightboxImg(null)}>
                         <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-                            className="bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl relative"
+                            className="bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-3xl w-full max-h-[92dvh] overflow-hidden flex flex-col shadow-2xl relative my-auto"
                             onClick={e => e.stopPropagation()}>
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
-                                <h3 className="text-sm font-bold text-white uppercase tracking-wider">{activeLightboxImg.title}</h3>
-                                <button onClick={() => setActiveLightboxImg(null)} className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white"><X size={18} /></button>
+                            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3 gap-2">
+                                <h3 className="text-sm font-bold text-white uppercase tracking-wider truncate">{activeLightboxImg.title}</h3>
+                                <button onClick={() => setActiveLightboxImg(null)} className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white shrink-0"><X size={18} /></button>
                             </div>
-                            <div className="flex-1 overflow-auto flex items-center justify-center bg-slate-950 rounded-xl p-2 min-h-[300px]">
+                            <div className="flex-1 overflow-auto flex items-center justify-center bg-slate-950 rounded-xl p-2 min-h-[200px] sm:min-h-[300px]">
                                 <img src={activeLightboxImg.url} alt={activeLightboxImg.title} className="max-w-full max-h-[70vh] object-contain rounded-lg shadow-lg" />
                             </div>
                         </motion.div>

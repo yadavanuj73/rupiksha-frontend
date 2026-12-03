@@ -1014,12 +1014,12 @@ export default function AdminTransactions({ activeSection, onNavigate }) {
             {/* Transaction Detail Modal */}
             <AnimatePresence>
                 {modalOpen && selectedTxn && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            className="bg-white w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]"
+                            className="bg-white w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[92dvh] my-auto"
                         >
                             {/* Modal Header */}
                             <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">

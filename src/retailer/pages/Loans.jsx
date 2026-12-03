@@ -231,10 +231,10 @@ const Loans = () => {
     // ── Mock Journey: OTP Screen (mirrors mock_journey.php OTP screen) ─────────────
     if (journeyMode === 'otp' && journeyData) {
         return (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)' }}>
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 overflow-y-auto" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)' }}>
                 {showConfetti && <Confetti />}
                 <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-                    className="max-w-md w-full rounded-3xl p-10 shadow-2xl border border-white/10"
+                    className="max-w-md w-full rounded-2xl sm:rounded-3xl p-5 sm:p-10 shadow-2xl border border-white/10 max-h-[92dvh] overflow-y-auto my-auto"
                     style={{ background: 'rgba(30, 41, 59, 0.95)', backdropFilter: 'blur(20px)' }}>
 
                     <div className="flex items-center gap-4 mb-8">
@@ -545,7 +545,7 @@ const Loans = () => {
                                             <div className="w-1 h-8 rounded-full" style={{ background: 'linear-gradient(180deg, #4f46e5, #7c3aed)' }} />
                                             <h3 className="text-lg font-black text-slate-900 uppercase tracking-wide">Employment Type</h3>
                                         </div>
-                                        <div className="grid grid-cols-3 gap-3">
+                                        <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2 sm:gap-3">
                                             {['salaried', 'self-employed', 'business'].map(t => (
                                                 <button key={t} type="button" onClick={() => setForm(p => ({ ...p, employment_type: t }))}
                                                     className="py-3 px-4 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all"
@@ -658,25 +658,25 @@ const Loans = () => {
                     {tab === 'gold' && (
                         <motion.div key="gold" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
                             className="max-w-3xl mx-auto">
-                            <div className="bg-white rounded-3xl p-16 shadow-xl text-center border border-amber-50">
-                                <div className="w-28 h-28 rounded-3xl mx-auto mb-8 flex items-center justify-center text-6xl shadow-xl shadow-amber-100"
+                            <div className="bg-white rounded-3xl p-5 sm:p-10 md:p-16 shadow-xl text-center border border-amber-50">
+                                <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-3xl mx-auto mb-6 sm:mb-8 flex items-center justify-center text-4xl sm:text-6xl shadow-xl shadow-amber-100"
                                     style={{ background: 'linear-gradient(135deg, #fef3c7, #fde68a)' }}>🏆</div>
-                                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-6"
+                                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 sm:mb-6"
                                     style={{ background: '#fef3c7', color: '#92400e' }}>⚡ Coming Q2 2025</div>
-                                <h2 className="text-4xl font-black text-slate-900 mb-4">Gold Loans</h2>
-                                <p className="text-slate-500 text-lg mb-4 font-medium leading-relaxed max-w-lg mx-auto">
+                                <h2 className="text-2xl sm:text-4xl font-black text-slate-900 mb-3 sm:mb-4">Gold Loans</h2>
+                                <p className="text-slate-500 text-sm sm:text-lg mb-4 font-medium leading-relaxed max-w-lg mx-auto">
                                     Lowest ROI Gold Loans on the ONDC Network. Instant digital valuation, no physical hassle, highest loan-to-value ratio.
                                 </p>
-                                <div className="grid grid-cols-3 gap-4 mb-10 max-w-sm mx-auto">
+                                <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-3 sm:gap-4 mb-8 sm:mb-10 max-w-sm mx-auto">
                                     {[['8.5%', 'Interest Rate'], ['90%', 'LTV Ratio'], ['2 Hrs', 'Disbursal']].map(([v, l]) => (
-                                        <div key={l} className="rounded-2xl p-4" style={{ background: '#fef9c3' }}>
-                                            <p className="text-2xl font-black" style={{ color: '#92400e' }}>{v}</p>
+                                        <div key={l} className="rounded-2xl p-3 sm:p-4" style={{ background: '#fef9c3' }}>
+                                            <p className="text-xl sm:text-2xl font-black" style={{ color: '#92400e' }}>{v}</p>
                                             <p className="text-[9px] text-amber-600 font-bold uppercase tracking-widest">{l}</p>
                                         </div>
                                     ))}
                                 </div>
                                 <button onClick={() => handleTabChange('personal')}
-                                    className="px-10 py-4 rounded-2xl font-black text-white transition-all hover:scale-[1.02] shadow-lg shadow-indigo-200 uppercase tracking-widest text-sm"
+                                    className="w-full sm:w-auto px-6 sm:px-10 py-3.5 sm:py-4 rounded-2xl font-black text-white transition-all hover:scale-[1.02] shadow-lg shadow-indigo-200 uppercase tracking-widest text-xs sm:text-sm"
                                     style={{ background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}>
                                     Apply for Personal Loan Instead →
                                 </button>

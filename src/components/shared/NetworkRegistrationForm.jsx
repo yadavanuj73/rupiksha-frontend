@@ -456,7 +456,7 @@ export default function NetworkRegistrationForm({
 
             {/* ── STEP 1: ACCOUNT DETAILS ── */}
             {step === 1 && (
-                <form onSubmit={handleStep1Continue} className="space-y-3.5 text-left max-h-[60vh] overflow-y-auto pr-1">
+                <form onSubmit={handleStep1Continue} className="space-y-3.5 text-left max-h-[65dvh] sm:max-h-[68dvh] overflow-y-auto pr-1">
                     {/* First Name & Last Name */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -611,9 +611,9 @@ export default function NetworkRegistrationForm({
                                     <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600" />
                                 </div>
                             ) : (
-                                <div className="w-full bg-blue-50/80 border border-blue-200 rounded-xl px-3 py-2 flex items-center justify-between shadow-sm">
+                                <div className="w-full bg-blue-50/80 border border-blue-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 shadow-sm">
                                     <span className="text-xs sm:text-sm font-black text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
-                                        <ShieldCheck className="w-4 h-4 text-blue-600" /> {form.role}
+                                        <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" /> {form.role}
                                     </span>
                                     <span className="text-[10px] font-bold text-blue-600 bg-blue-100/80 px-2 py-0.5 rounded-full uppercase tracking-widest">Default</span>
                                 </div>
@@ -677,7 +677,7 @@ export default function NetworkRegistrationForm({
 
             {/* ── STEP 2: PIN, BUSINESS, KYC & DOCUMENTS ── */}
             {step === 2 && (
-                <form onSubmit={handleFinalSubmit} className="space-y-3.5 text-left max-h-[60vh] overflow-y-auto pr-1">
+                <form onSubmit={handleFinalSubmit} className="space-y-3.5 text-left max-h-[65dvh] sm:max-h-[68dvh] overflow-y-auto pr-1">
                     {/* 1. Create Security Login PIN */}
                     <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200/80 space-y-2.5">
                         <div className="flex items-center gap-2 border-b border-slate-200 pb-1.5">
@@ -932,7 +932,7 @@ export default function NetworkRegistrationForm({
                             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">4. Document & Photo Uploads</h3>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2">
                             {[
                                 { key: 'aadhaarPhotoUrl', label: 'Aadhaar Front', required: true },
                                 { key: 'aadhaarBackPhotoUrl', label: 'Aadhaar Back', required: true },
@@ -982,11 +982,11 @@ export default function NetworkRegistrationForm({
                     </label>
 
                     {/* Step 2 Actions */}
-                    <div className="pt-2 flex gap-3">
+                    <div className="pt-2 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
                         <button
                             type="button"
                             onClick={() => setStep(1)}
-                            className="flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs uppercase tracking-wider hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5"
+                            className="w-full sm:flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs uppercase tracking-wider hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5"
                         >
                             <ArrowLeft className="w-4 h-4" /> Back to Step 1
                         </button>
@@ -994,7 +994,7 @@ export default function NetworkRegistrationForm({
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 text-xs sm:text-sm transition-all disabled:opacity-50 active:scale-[0.99]"
+                            className="w-full sm:flex-[2] bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 text-xs sm:text-sm transition-all disabled:opacity-50 active:scale-[0.99]"
                         >
                             {submitting ? (
                                 <RefreshCw className="w-4 h-4 animate-spin" />

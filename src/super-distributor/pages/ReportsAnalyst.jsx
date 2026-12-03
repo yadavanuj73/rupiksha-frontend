@@ -26,7 +26,7 @@ const ReportsAnalyst = () => {
         setLoading(true);
         const res = await dataService.getTopMerchants(period, state);
         if (res.success) {
-            setMerchants(res.merchants);
+            setMerchants(Array.isArray(res.merchants) ? res.merchants : []);
         }
         setLoading(false);
     };
@@ -39,25 +39,25 @@ const ReportsAnalyst = () => {
         <div className="p-4 md:p-8 max-w-[1600px] mx-auto space-y-8 pb-24 font-['Inter',sans-serif]">
             
             {/* ── Header Segment ── */}
-            <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-xl shadow-slate-100/50 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div>
+            <div className="bg-white p-5 sm:p-8 rounded-3xl sm:rounded-[2.5rem] border border-slate-100 shadow-xl shadow-slate-100/50 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+                <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-2">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
                             <TrendingUp size={16} className="text-indigo-600" />
                         </div>
-                        <p className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.4em]">Strategic Analytics</p>
+                        <p className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.25em] sm:tracking-[0.4em]">Strategic Analytics</p>
                     </div>
-                    <h1 className="text-4xl font-black text-slate-800 tracking-tighter">Reports Analyst</h1>
+                    <h1 className="text-2xl sm:text-4xl font-black text-slate-800 tracking-tighter">Reports Analyst</h1>
                     <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 italic">Real-time performance ranking across the nation</p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <div className="flex flex-wrap bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
                         {['day', 'week', 'month', 'year'].map((p) => (
                             <button
                                 key={p}
                                 onClick={() => setPeriod(p)}
-                                className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all
+                                className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all
                                 ${period === p ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                             >
                                 {p}

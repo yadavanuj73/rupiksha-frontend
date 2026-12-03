@@ -1452,12 +1452,12 @@ const UserMapping = () => {
             {/* ── CONFIRMATION MODAL ── */}
             <AnimatePresence>
                 {showConfirmModal && selectedUser && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto"
+                            className="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-5 sm:space-y-6 shadow-2xl border border-slate-100 max-h-[92dvh] overflow-y-auto my-auto"
                         >
                             <div className="flex items-center gap-3">
                                 <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0">
@@ -1541,12 +1541,12 @@ const UserMapping = () => {
             {/* ── DETAILS MODAL ── */}
             <AnimatePresence>
                 {detailsModalUser && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto"
+                            className="bg-white rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-5 shadow-2xl border border-slate-100 max-h-[92dvh] overflow-y-auto my-auto"
                         >
                             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <div className="flex items-center gap-2">

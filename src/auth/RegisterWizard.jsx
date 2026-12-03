@@ -471,33 +471,33 @@ export default function RegisterWizard() {
   };
 
   return (
-    <div className="h-screen max-h-screen w-screen bg-slate-50 flex flex-col font-sans relative overflow-hidden">
+    <div className="min-h-dvh md:h-dvh md:max-h-dvh w-full bg-slate-50 flex flex-col font-sans relative overflow-x-clip md:overflow-hidden">
       
-      {/* ── Top Header Navigation Bar (Locked at top) ── */}
-      <header className="w-full h-12 sm:h-14 bg-white/95 backdrop-blur-md border-b border-slate-100 px-3 sm:px-6 py-2 flex items-center justify-between z-30 shrink-0 shadow-sm">
+      {/* ── Top Header Navigation Bar ── */}
+      <header className="w-full min-h-12 sm:min-h-14 bg-white/95 backdrop-blur-md border-b border-slate-100 px-2.5 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0 shadow-sm">
         <motion.div 
           initial={{ opacity: 0, x: -10 }} 
           animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-3 cursor-pointer" 
+          className="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0" 
           onClick={() => navigate('/login')}
         >
-          <img src={logo} alt="RUPIKSHA" style={{ height: '36px', width: 'auto' }} className="object-contain" />
+          <img src={logo} alt="RUPIKSHA" className="h-7 sm:h-9 w-auto object-contain" />
         </motion.div>
 
-        <div className="flex items-center gap-2.5 sm:gap-4">
+        <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
           {/* Language Switcher */}
           <div className="flex items-center bg-slate-100 rounded-full p-0.5 border border-slate-200">
             <button 
               type="button"
               onClick={() => setLang('en')} 
-              className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest transition-all ${lang === 'en' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`px-2 sm:px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest transition-all ${lang === 'en' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               EN
             </button>
             <button 
               type="button"
               onClick={() => setLang('hi')} 
-              className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest transition-all ${lang === 'hi' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`px-2 sm:px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest transition-all ${lang === 'hi' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               HI
             </button>
@@ -512,10 +512,10 @@ export default function RegisterWizard() {
               else if (formData.role === 'DISTRIBUTOR') navigate('/portal/distributor');
               else navigate('/portal/retailer');
             }}
-            className="bg-blue-50 text-blue-600 text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-blue-100 flex items-center gap-1 hover:bg-blue-100/70 transition-all shadow-sm"
+            className="bg-blue-50 text-blue-600 text-[9px] font-black uppercase tracking-wider sm:tracking-widest px-2.5 sm:px-3 py-1 rounded-full border border-blue-100 flex items-center gap-1 hover:bg-blue-100/70 transition-all shadow-sm whitespace-nowrap"
           >
             <ChevronLeft size={12} />
-            {formData.role === 'SUPER_DISTRIBUTOR' ? 'Super Distributor Login' : formData.role === 'DISTRIBUTOR' ? 'Distributor Login' : 'Retailer Login'}
+            {formData.role === 'SUPER_DISTRIBUTOR' ? 'Super Dist. Login' : formData.role === 'DISTRIBUTOR' ? 'Distributor Login' : 'Retailer Login'}
           </motion.button>
 
           {/* Contacts */}
@@ -531,10 +531,10 @@ export default function RegisterWizard() {
       </header>
 
       {/* ── Main Content Area (Two-Column Responsive Layout) ── */}
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-12 h-[calc(100vh-48px)] sm:h-[calc(100vh-56px)] overflow-y-auto md:overflow-hidden">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-12 md:h-[calc(100dvh-56px)] overflow-y-auto md:overflow-hidden">
         
-        {/* ── LEFT COLUMN: Registration Form Card (Increased Width & Clear Readable Text) ── */}
-        <div className="md:col-span-8 lg:col-span-8 xl:col-span-8 p-3 sm:p-4 lg:p-5 flex flex-col justify-center items-center bg-gradient-to-br from-amber-50/50 via-blue-50/30 to-slate-50 overflow-y-auto md:overflow-hidden h-full min-h-0">
+        {/* ── LEFT COLUMN: Registration Form Card ── */}
+        <div className="md:col-span-8 lg:col-span-8 xl:col-span-8 p-3 sm:p-4 lg:p-5 flex flex-col justify-center items-center bg-gradient-to-br from-amber-50/50 via-blue-50/30 to-slate-50 md:overflow-hidden md:h-full min-h-0">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1100,7 +1100,7 @@ export default function RegisterWizard() {
                         <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">4. DOCUMENT & PHOTO UPLOADS</h3>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2">
                         {[
                           { key: 'aadhaarPhotoUrl', label: 'Aadhaar Front', required: true },
                           { key: 'aadhaarBackPhotoUrl', label: 'Aadhaar Back', required: true },

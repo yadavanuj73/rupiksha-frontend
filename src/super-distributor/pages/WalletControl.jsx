@@ -23,14 +23,14 @@ const WalletControl = ({ initialTab = 'credit' }) => {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             const reqData = await reqRes.json();
-            if (reqData.success) setRequests(reqData.requests);
+            if (reqData.success) setRequests(Array.isArray(reqData.requests) ? reqData.requests : []);
 
             // Fetch user wallets overview
             const walRes = await fetch(`${BACKEND_URL}/admin/wallet/user-wallets`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             const walData = await walRes.json();
-            if (walData.success) setUsers(walData.wallets);
+            if (walData.success) setUsers(Array.isArray(walData.wallets) ? walData.wallets : []);
         } catch (err) { console.error(err); }
     };
 
@@ -185,45 +185,45 @@ const WalletControl = ({ initialTab = 'credit' }) => {
                             </div>
                         </div>
                     ) : (
-                        <div className="bg-white border border-slate-50 rounded-[3rem] shadow-xl p-10 space-y-10">
-                            <div className="flex items-center gap-5">
-                                <div className={`w-16 h-16 rounded-[2rem] flex items-center justify-center text-3xl font-black italic shadow-2xl transition-all
+                        <div className="bg-white border border-slate-50 rounded-3xl sm:rounded-[3rem] shadow-xl p-5 sm:p-10 space-y-6 sm:space-y-10">
+                            <div className="flex items-center gap-3 sm:gap-5">
+                                <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-2xl sm:rounded-[2rem] flex items-center justify-center text-2xl sm:text-3xl font-black italic shadow-2xl transition-all shrink-0
                                     ${activeTab === 'credit' ? 'bg-emerald-500 text-white' :
                                         activeTab === 'debit' ? 'bg-rose-500 text-white' :
                                             activeTab === 'lock' ? 'bg-blue-500 text-white' : 'bg-indigo-500 text-white'}`}>
-                                    {activeTab === 'credit' ? <Plus size={32} /> :
-                                        activeTab === 'debit' ? <X size={32} /> :
-                                            activeTab === 'lock' ? <Lock size={32} /> : <Unlock size={32} />}
+                                    {activeTab === 'credit' ? <Plus size={26} /> :
+                                        activeTab === 'debit' ? <X size={26} /> :
+                                            activeTab === 'lock' ? <Lock size={26} /> : <Unlock size={26} />}
                                 </div>
-                                <div>
-                                    <h3 className="text-2xl font-black text-slate-800 uppercase italic tracking-tighter">
+                                <div className="min-w-0">
+                                    <h3 className="text-lg sm:text-2xl font-black text-slate-800 uppercase italic tracking-tighter truncate">
                                         Direct {activeTab.replace('-', ' ')}
                                     </h3>
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Execute immediate financial movement</p>
                                 </div>
                             </div>
 
-                            <form onSubmit={handleAction} className="space-y-6">
+                            <form onSubmit={handleAction} className="space-y-5 sm:space-y-6">
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Target Account SID</label>
                                     <input required type="text" value={formData.userId}
                                         onChange={e => setFormData({ ...formData, userId: e.target.value })}
-                                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl py-5 px-8 text-sm font-black focus:bg-white focus:border-amber-500 outline-none transition-all shadow-inner"
+                                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl py-3.5 sm:py-5 px-4 sm:px-8 text-sm font-black focus:bg-white focus:border-amber-500 outline-none transition-all shadow-inner"
                                         placeholder="Username or Phone or UID" />
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Amount (₹)</label>
                                         <input required type="number" value={formData.amount}
                                             onChange={e => setFormData({ ...formData, amount: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl py-5 px-8 text-sm font-black focus:bg-white focus:border-emerald-500 outline-none transition-all shadow-inner font-mono italic"
+                                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl py-3.5 sm:py-5 px-4 sm:px-8 text-sm font-black focus:bg-white focus:border-emerald-500 outline-none transition-all shadow-inner font-mono italic"
                                             placeholder="0.00" />
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Administrative Remark</label>
                                         <input required type="text" value={formData.remark}
                                             onChange={e => setFormData({ ...formData, remark: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl py-5 px-8 text-sm font-black focus:bg-white focus:border-amber-500 outline-none transition-all shadow-inner"
+                                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl py-3.5 sm:py-5 px-4 sm:px-8 text-sm font-black focus:bg-white focus:border-amber-500 outline-none transition-all shadow-inner"
                                             placeholder="Reason for intervention" />
                                     </div>
                                 </div>

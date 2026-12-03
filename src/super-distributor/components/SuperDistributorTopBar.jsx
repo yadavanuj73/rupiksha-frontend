@@ -131,22 +131,23 @@ const SuperDistributorTopBar = ({ onMenuClick }) => {
     ];
 
     return (
-        <header className="h-16 bg-white border-b border-slate-200 shadow-sm flex items-center justify-between px-3 md:px-6 shrink-0 z-40 fixed top-0 left-0 right-0">
+        <header className="h-16 bg-white border-b border-slate-200 shadow-sm flex items-center justify-between px-2 sm:px-4 md:px-6 gap-1.5 sm:gap-3 shrink-0 z-40 fixed top-0 left-0 right-0">
 
             {/* Left: Mobile Menu Toggle & Portal Title */}
-            <div className="flex items-center gap-3">
-                <button onClick={onMenuClick}
-                    className="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-700 transition-colors border border-slate-200"
+            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
+                <button type="button" onClick={onMenuClick}
+                    aria-label="Open navigation menu"
+                    className="lg:hidden p-1.5 sm:p-2 rounded-xl hover:bg-slate-100 text-slate-700 transition-colors border border-slate-200 shrink-0"
                     title="Toggle menu">
                     <Menu size={18} />
                 </button>
-                <div className="flex items-center gap-2">
-                    <span className="text-slate-800 text-[14px] font-black tracking-wide">Super Distributor Portal</span>
+                <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-slate-800 text-xs min-[380px]:text-[14px] font-black tracking-wide truncate">Super Distributor Portal</span>
                 </div>
             </div>
 
             {/* Right: Security Countdown, KYC, Wallet, Notifications & Profile */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 {/* Clean Session & Security Monitor Pill */}
                 <div className="hidden lg:flex items-center gap-2.5 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-1.5 text-[10px] font-bold text-slate-500 shadow-xs">
                     <div className="flex items-center gap-1.5" title="Master Auth Lock Countdown">
@@ -172,21 +173,21 @@ const SuperDistributorTopBar = ({ onMenuClick }) => {
                 </div>
 
                 {/* Wallet Chip */}
-                <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                    <Wallet size={13} className="text-amber-500 shrink-0" />
-                    <div className="text-right hidden sm:block min-w-[64px]">
-                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-tight leading-none">Wallet</p>
-                        <p className="text-[11px] font-black text-amber-600 mt-0.5">₹ {walletBal}</p>
+                <div className="flex items-center gap-1 sm:gap-2 bg-slate-50 border border-slate-200 rounded-xl px-1.5 sm:px-3 py-1 sm:py-1.5">
+                    <Wallet size={12} className="text-amber-500 shrink-0 hidden min-[350px]:block" />
+                    <div className="text-right min-w-0">
+                        <p className="hidden sm:block text-[9px] font-black text-slate-500 uppercase tracking-tight leading-none">Wallet</p>
+                        <p className="text-[10px] sm:text-[11px] font-black text-amber-600 sm:mt-0.5 whitespace-nowrap">₹ {walletBal}</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                         <button
                             type="button"
                             onClick={() => navigate('/super-distributor/transactions/add-money')}
                             title="Add Money"
                             aria-label="Add Money"
-                            className="bg-amber-500 hover:bg-amber-400 active:scale-95 text-white rounded-lg p-1.5 transition-all shadow-sm shadow-amber-500/30 cursor-pointer"
+                            className="bg-amber-500 hover:bg-amber-400 active:scale-95 text-white rounded-lg p-1 sm:p-1.5 transition-all shadow-sm shadow-amber-500/30 cursor-pointer"
                         >
-                            <Plus size={13} />
+                            <Plus size={12} />
                         </button>
                         <button
                             type="button"
@@ -194,24 +195,24 @@ const SuperDistributorTopBar = ({ onMenuClick }) => {
                             disabled={isRefreshing}
                             title={isRefreshing ? "Refreshing balance..." : "Refresh wallet balance"}
                             aria-label="Refresh Balance"
-                            className={`p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-600 transition-all shadow-xs cursor-pointer ${
+                            className={`p-1 sm:p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-600 transition-all shadow-xs cursor-pointer ${
                                 isRefreshing ? 'opacity-70 cursor-not-allowed' : 'active:scale-95'
                             }`}
                         >
-                            <RotateCw size={13} className={isRefreshing ? "animate-spin text-amber-500" : "text-slate-600"} />
+                            <RotateCw size={12} className={isRefreshing ? "animate-spin text-amber-500" : "text-slate-600"} />
                         </button>
                     </div>
                 </div>
 
                 {/* Notifications */}
                 <div className="relative" ref={notifRef}>
-                    <button onClick={() => setShowNotif(v => !v)}
-                        className="relative p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all">
-                        <Bell size={18} />
+                    <button type="button" aria-label="Notifications" onClick={() => setShowNotif(v => !v)}
+                        className="relative p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all">
+                        <Bell size={17} />
                         <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white" />
                     </button>
                     {showNotif && (
-                        <div className="absolute right-0 top-12 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
+                        <div className="fixed sm:absolute right-2 sm:right-0 top-[62px] sm:top-12 w-[calc(100vw-1rem)] sm:w-80 max-w-[320px] bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
                             <div className="px-4 py-3 border-b border-slate-50 flex justify-between items-center">
                                 <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Notifications</p>
                                 <span className="text-[8px] font-black bg-amber-500 text-white px-2 py-0.5 rounded-full">{notifications.length} NEW</span>
@@ -256,7 +257,7 @@ const SuperDistributorTopBar = ({ onMenuClick }) => {
                     </button>
 
                     {showProfile && (
-                        <div className="absolute right-0 top-12 w-60 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
+                        <div className="fixed sm:absolute right-2 sm:right-0 top-[62px] sm:top-12 w-[calc(100vw-1rem)] sm:w-60 max-w-[280px] bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
                             <div className="p-4 bg-gradient-to-br from-amber-50 to-orange-50 border-b border-amber-100 flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-[12px] font-black shadow-sm shrink-0 border border-amber-200">
                                     {userPhoto && !imgError ? (

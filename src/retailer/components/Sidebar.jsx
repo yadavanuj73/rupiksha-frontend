@@ -4,11 +4,12 @@ import {
     LayoutGrid, Plane, Smartphone, HandCoins, FileText,
     Calculator, Zap, Lightbulb, Landmark, Headset,
     FileChartColumn, ChevronRight, ChevronDown,
-    Handshake, Home, Coins, Shield, History, Lock, Unlock, Pin, PinOff
+    Handshake, Home, Coins, Shield, History, Lock, Unlock, Pin, PinOff, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { dataService } from '../../services/dataService';
 import mainLogo from '../../assets/logo rupiksha transprent.png';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 // Standalone MenuItem component with mini/expanded support
 const MenuItem = ({ item, isActive, onClick, isExpanded, toggleExpand, activeTab, setActiveTab, isSidebarOpen }) => {
@@ -101,8 +102,9 @@ const MenuItem = ({ item, isActive, onClick, isExpanded, toggleExpand, activeTab
     );
 };
 
-const Sidebar = ({ activeTab, setActiveTab, showMobileSidebar, isLocked = true, setIsLocked, isHovered = false, setIsHovered }) => {
+const Sidebar = ({ activeTab, setActiveTab, showMobileSidebar, onCloseMobile, isLocked = true, setIsLocked, isHovered = false, setIsHovered }) => {
     const { t } = useLanguage();
+    const isDesktop = useMediaQuery('(min-width: 1024px)');
     const [expandedItems, setExpandedItems] = useState({ travel: false, reports: false, all_services: true });
     const [appData, setAppData] = useState(dataService.getData());
 
@@ -120,7 +122,7 @@ const Sidebar = ({ activeTab, setActiveTab, showMobileSidebar, isLocked = true, 
 
     const toggleExpand = (id) => setExpandedItems(prev => ({ ...prev, [id]: !prev[id] }));
 
-    const isExpanded = isLocked || isHovered;
+    const isExpanded = !isDesktop || isLocked || isHovered;
 
     const toggleLock = (e) => {
         e.stopPropagation();
@@ -194,23 +196,22 @@ const Sidebar = ({ activeTab, setActiveTab, showMobileSidebar, isLocked = true, 
 
     return (
         <motion.aside
-            onMouseEnter={() => setIsHovered && setIsHovered(true)}
-            onMouseLeave={() => setIsHovered && setIsHovered(false)}
+            onMouseEnter={() => isDesktop && setIsHovered && setIsHovered(true)}
+            onMouseLeave={() => isDesktop && setIsHovered && setIsHovered(false)}
             initial={false}
             animate={{
-                width: typeof window !== 'undefined' && window.innerWidth >= 1024 
-                    ? (isExpanded ? 218 : 56) 
-                    : 218,
-                x: typeof window !== 'undefined' && window.innerWidth < 1024 
-                    ? (showMobileSidebar ? 0 : -230) 
-                    : 0
+                width: isDesktop ? (isExpanded ? 218 : 56) : 256,
+                x: isDesktop ? 0 : (showMobileSidebar ? 0 : -270)
             }}
             transition={{ type: 'spring', stiffness: 400, damping: 35 }}
-            className={`fixed top-0 left-0 flex-shrink-0 border-r border-slate-300 flex flex-col h-screen font-['Inter',sans-serif] z-50 transition-colors duration-300 lg:top-[76px] lg:h-[calc(100vh-76px)] bg-slate-50 shadow-md ${
-                !isLocked && isHovered ? 'shadow-2xl ring-1 ring-black/5 z-50' : ''
+            aria-hidden={!isDesktop && !showMobileSidebar}
+            className={`fixed top-0 left-0 flex-shrink-0 border-r border-slate-300 flex flex-col h-dvh font-['Inter',sans-serif] z-[70] lg:z-40 transition-colors duration-300 lg:top-[76px] lg:h-[calc(100dvh-76px)] bg-slate-50 shadow-md max-w-[82vw] ${
+                !isDesktop && !showMobileSidebar ? 'pointer-events-none' : 'pointer-events-auto'
+            } ${
+                !isLocked && isHovered ? 'shadow-2xl ring-1 ring-black/5 lg:z-50' : ''
             }`}
         >
-            {/* Header / Lock Area */}
+            {/* Header / Lock / Mobile Close Area */}
             <div className={`shrink-0 border-b border-slate-200 transition-all duration-300 ${
                 isExpanded ? 'px-3 py-3' : 'px-2 py-2.5'
             }`}>
@@ -218,27 +219,38 @@ const Sidebar = ({ activeTab, setActiveTab, showMobileSidebar, isLocked = true, 
                     <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="flex items-start justify-between w-full gap-2"
+                        className="flex items-center justify-between w-full gap-2"
                     >
-                        <div className="flex-1 flex justify-center items-center py-1">
+                        <div className="flex-1 flex justify-center items-center py-1 min-w-0">
                             <img
                                 src={mainLogo}
                                 alt="Rupiksha"
-                                className="h-16 w-auto object-contain max-w-[135px]"
+                                className="h-12 lg:h-16 w-auto object-contain max-w-[135px]"
                             />
                         </div>
-                        <button
-                            type="button"
-                            onClick={toggleLock}
-                            className={`p-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 shrink-0 ${
-                                isLocked 
-                                    ? 'bg-slate-900 text-white hover:bg-slate-800' 
-                                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                            }`}
-                            title={isLocked ? "Sidebar locked open. Click to enable auto-slide." : "Sidebar slideable. Click to lock open."}
-                        >
-                            {isLocked ? <Lock size={13} /> : <Unlock size={13} />}
-                        </button>
+                        {isDesktop ? (
+                            <button
+                                type="button"
+                                onClick={toggleLock}
+                                className={`p-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 shrink-0 ${
+                                    isLocked 
+                                        ? 'bg-slate-900 text-white hover:bg-slate-800' 
+                                        : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                                }`}
+                                title={isLocked ? "Sidebar locked open. Click to enable auto-slide." : "Sidebar slideable. Click to lock open."}
+                            >
+                                {isLocked ? <Lock size={13} /> : <Unlock size={13} />}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={onCloseMobile}
+                                aria-label="Close navigation menu"
+                                className="p-2 rounded-xl bg-slate-200/80 text-slate-700 hover:bg-slate-300 transition cursor-pointer shrink-0"
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
                     </motion.div>
                 ) : (
                     <div className="w-full flex flex-col items-center gap-2">

@@ -312,7 +312,7 @@ const AdminLogin = () => {
     const timerFmt = `${String(Math.floor(timer / 60)).padStart(2, '0')}:${String(timer % 60).padStart(2, '0')}`;
 
     return (
-        <div className="relative h-screen w-screen bg-[#FAF9F6] overflow-hidden font-outfit">
+        <div className="relative min-h-dvh md:h-dvh w-full bg-[#FAF9F6] overflow-x-clip md:overflow-hidden font-outfit">
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
                 .font-outfit {
@@ -358,12 +358,12 @@ const AdminLogin = () => {
             `}</style>
 
             {/* Navigation Header Overlay */}
-            <header className="absolute top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-12 py-3 bg-transparent pointer-events-none">
-                <div className="flex items-center gap-4 cursor-pointer pointer-events-auto" onClick={() => navigate('/login')}>
-                    <img src={logo} alt="RUPIKSHA" style={{ height: '54px', width: 'auto' }} className="object-contain select-none" />
+            <header className="md:absolute top-0 left-0 right-0 z-50 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 md:px-12 py-3 bg-transparent pointer-events-none">
+                <div className="flex items-center gap-3 cursor-pointer pointer-events-auto" onClick={() => navigate('/login')}>
+                    <img src={logo} alt="RUPIKSHA" className="h-10 sm:h-[54px] w-auto object-contain select-none" />
                 </div>
 
-                <div className="flex items-center gap-3 pointer-events-auto">
+                <div className="flex items-center gap-2 sm:gap-3 pointer-events-auto">
                     {/* Theme Control */}
                     <div className="flex items-center gap-2 bg-white/85 md:bg-[#03251f]/60 border border-slate-200/80 md:border-[#043d33]/80 px-2.5 py-1 rounded-xl shadow-sm backdrop-blur-sm">
                         <div className="w-4.5 h-4.5 rounded-lg shadow-inner flex items-center justify-center overflow-hidden relative" style={{ backgroundColor: brandColor }}>
@@ -397,9 +397,9 @@ const AdminLogin = () => {
             </header>
 
             {/* Split Page columns wrapper */}
-            <div className="w-full flex flex-col md:flex-row h-screen overflow-hidden">
+            <div className="w-full flex flex-col md:flex-row min-h-[calc(100dvh-64px)] md:h-dvh md:overflow-hidden">
                 {/* Left Section (Login & Controls) */}
-                <div className="w-full md:w-1/2 h-full bg-[#FAF9F6] relative flex flex-col justify-between p-6 md:p-12 pt-24 z-10 overflow-hidden">
+                <div className="w-full md:w-1/2 md:h-full bg-[#FAF9F6] relative flex flex-col justify-between p-4 sm:p-6 md:p-12 pt-4 md:pt-24 z-10 overflow-y-auto md:overflow-hidden">
                     {/* Background Orbits */}
                     <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
                         <div className="absolute top-[20%] left-[10%] w-[380px] h-[380px] bg-emerald-500/[0.04] rounded-full blur-[70px]" />
@@ -459,7 +459,7 @@ const AdminLogin = () => {
                                                             {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                                                         </button>
                                                     </div>
-                                                    <div className="grid grid-cols-2 gap-3">
+                                                    <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-3">
                                                         <div className="flex items-center justify-between bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl">
                                                             <span className="text-base tracking-widest text-slate-600 select-none flex-1 text-center font-outfit font-bold">{captcha}</span>
                                                             <button type="button" onClick={genCaptcha} className="text-slate-400 hover:text-emerald-500 transition-all duration-500 ml-2 cursor-pointer"><RefreshCcw size={13} /></button>
@@ -552,7 +552,7 @@ const AdminLogin = () => {
                                                         <p className="text-[11px] font-semibold text-slate-500 mb-3 text-center">
                                                             Sent to <span className="font-mono font-bold text-slate-800">{maskedDestination}</span>
                                                         </p>
-                                                        <div className="flex gap-2 justify-center">
+                                                        <div className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-[276px] mx-auto">
                                                             {Array(OTP_LENGTH).fill(0).map((_, i) => (
                                                                 <input
                                                                     key={i}
@@ -563,7 +563,7 @@ const AdminLogin = () => {
                                                                     value={otpValues[i]}
                                                                     onChange={(e) => handleOtpKey(e.target.value, i)}
                                                                     onKeyDown={(e) => handleOtpBack(e, i)}
-                                                                    className={`w-10 h-11 text-center text-slate-800 font-black text-lg bg-white border-2 rounded-xl outline-none transition-all
+                                                                    className={`w-full h-11 sm:h-12 text-center text-slate-800 font-black text-base sm:text-lg bg-white border-2 rounded-xl outline-none transition-all
                                                                         ${otpValues[i] ? 'border-emerald-500 bg-emerald-50/50' : 'border-slate-200 focus:border-emerald-400'}`}
                                                                 />
                                                             ))}

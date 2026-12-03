@@ -3,12 +3,13 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { menuItems } from '../data/menuItems';
 import {
     ChevronDown, ChevronRight, Phone, Smartphone, LayoutGrid, Users, Lock, Unlock,
-    History, Coins, FileChartColumn, Headset
+    History, Coins, FileChartColumn, Headset, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sharedDataService } from '../../services/sharedDataService';
 import { dataService } from '../../services/dataService';
 import logo from '../../assets/logo rupiksha transprent.png';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 const DistributorSidebar = ({
     showMobile,
@@ -19,6 +20,7 @@ const DistributorSidebar = ({
     setIsSidebarHovered,
     isExpanded
 }) => {
+    const isDesktop = useMediaQuery('(min-width: 1024px)');
     const [openMenus, setOpenMenus] = useState({});
     const [dist, setDist] = useState(null);
     const location = useLocation();
@@ -59,33 +61,32 @@ const DistributorSidebar = ({
         <>
             {/* Mobile backdrop */}
             <AnimatePresence>
-                {showMobile && (
+                {showMobile && !isDesktop && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden"
+                        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[65] lg:hidden"
                     />
                 )}
             </AnimatePresence>
 
             {/* Collapsible & Lockable Sidebar — Exact Retailer Panel Styling */}
             <motion.aside
-                onMouseEnter={() => setIsSidebarHovered && setIsSidebarHovered(true)}
-                onMouseLeave={() => setIsSidebarHovered && setIsSidebarHovered(false)}
+                onMouseEnter={() => isDesktop && setIsSidebarHovered && setIsSidebarHovered(true)}
+                onMouseLeave={() => isDesktop && setIsSidebarHovered && setIsSidebarHovered(false)}
                 initial={false}
                 animate={{
-                    width: typeof window !== 'undefined' && window.innerWidth >= 1024
-                        ? (isExpanded ? 220 : 58)
-                        : 220,
-                    x: typeof window !== 'undefined' && window.innerWidth < 1024
-                        ? (showMobile ? 0 : -230)
-                        : 0
+                    width: isDesktop ? (isExpanded ? 220 : 58) : 256,
+                    x: isDesktop ? 0 : (showMobile ? 0 : -270)
                 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 35 }}
-                className={`fixed top-0 left-0 flex-shrink-0 border-r border-slate-300 flex flex-col h-screen font-['Inter',sans-serif] z-50 transition-colors duration-300 lg:top-16 lg:h-[calc(100vh-64px)] bg-slate-50 shadow-md ${
-                    !isSidebarLocked && isSidebarHovered ? 'shadow-2xl ring-1 ring-black/5 z-50' : ''
+                aria-hidden={!isDesktop && !showMobile}
+                className={`fixed top-0 left-0 flex-shrink-0 border-r border-slate-300 flex flex-col h-dvh font-['Inter',sans-serif] z-[70] lg:z-40 transition-colors duration-300 lg:top-16 lg:h-[calc(100dvh-64px)] bg-slate-50 shadow-md max-w-[82vw] ${
+                    !isDesktop && !showMobile ? 'pointer-events-none' : 'pointer-events-auto'
+                } ${
+                    !isSidebarLocked && isSidebarHovered ? 'shadow-2xl ring-1 ring-black/5 lg:z-50' : ''
                 }`}
             >
                 {/* Header / Lock Area */}
@@ -96,27 +97,38 @@ const DistributorSidebar = ({
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            className="flex items-start justify-between w-full gap-2"
+                            className="flex items-center justify-between w-full gap-2"
                         >
-                            <div className="flex-1 flex justify-center items-center py-1">
+                            <div className="flex-1 flex justify-center items-center py-1 min-w-0">
                                 <img
                                     src={logo}
                                     alt="Rupiksha"
-                                    className="h-16 w-auto object-contain max-w-[135px]"
+                                    className="h-12 lg:h-16 w-auto object-contain max-w-[135px]"
                                 />
                             </div>
-                            <button
-                                type="button"
-                                onClick={toggleSidebarLock}
-                                className={`p-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 shrink-0 ${
-                                    isSidebarLocked
-                                        ? 'bg-slate-900 text-white hover:bg-slate-800'
-                                        : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                                }`}
-                                title={isSidebarLocked ? "Sidebar locked open. Click to enable auto-slide." : "Sidebar slideable. Click to lock open."}
-                            >
-                                {isSidebarLocked ? <Lock size={13} /> : <Unlock size={13} />}
-                            </button>
+                            {isDesktop ? (
+                                <button
+                                    type="button"
+                                    onClick={toggleSidebarLock}
+                                    className={`p-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 shrink-0 ${
+                                        isSidebarLocked
+                                            ? 'bg-slate-900 text-white hover:bg-slate-800'
+                                            : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                                    }`}
+                                    title={isSidebarLocked ? "Sidebar locked open. Click to enable auto-slide." : "Sidebar slideable. Click to lock open."}
+                                >
+                                    {isSidebarLocked ? <Lock size={13} /> : <Unlock size={13} />}
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={onClose}
+                                    aria-label="Close navigation menu"
+                                    className="p-2 rounded-xl bg-slate-200/80 text-slate-700 hover:bg-slate-300 transition cursor-pointer shrink-0"
+                                >
+                                    <X size={16} />
+                                </button>
+                            )}
                         </motion.div>
                     ) : (
                         <div className="w-full flex flex-col items-center gap-2">

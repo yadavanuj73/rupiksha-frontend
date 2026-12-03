@@ -112,9 +112,9 @@ const SuperDistributorPlans = () => {
             {/* Selection Modal */}
             <AnimatePresence>
                 {selectedPlan && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4">
-                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-[3rem] p-10 max-w-md w-full relative shadow-2xl">
-                            <button onClick={() => setSelectedPlan(null)} className="absolute top-8 right-8 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-2xl transition-all"><X size={20} /></button>
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-3xl sm:rounded-[3rem] p-5 sm:p-10 max-w-md w-full max-h-[92dvh] overflow-y-auto relative shadow-2xl my-auto">
+                            <button onClick={() => setSelectedPlan(null)} className="absolute top-4 right-4 sm:top-8 sm:right-8 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-2xl transition-all"><X size={20} /></button>
                             <div className="space-y-8">
                                 <div className="text-center">
                                     <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-4">

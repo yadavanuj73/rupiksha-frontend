@@ -861,7 +861,7 @@ function DthTab({ location }) {
                         <label className="text-xs font-black text-black uppercase tracking-wider block mb-1">
                             Select DTH Provider
                         </label>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             {Object.entries(DTH_PROVIDERS).map(([name, data]) => {
                                 const active = provider === name;
                                 return (
@@ -1189,7 +1189,7 @@ function BillTab() {
             {/* Category grid */}
             <div>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Select Category</p>
-                <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
+                <div className="grid grid-cols-2 min-[380px]:grid-cols-4 sm:grid-cols-8 gap-2.5 sm:gap-3">
                     {BILL_CATEGORIES.map(cat => (
                         <motion.button key={cat.id} whileHover={{ y: -4 }} whileTap={{ scale: 0.93 }}
                             onClick={() => { setCategory(cat); setBiller(''); setBillerSearch(''); setFetchedBill(null); setConsumerNo(''); setStatus(null); }}
@@ -1498,10 +1498,10 @@ function PanTab() {
             </div>
 
             {/* Form */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                <div className="grid grid-cols-2 gap-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {FIELDS.map(fld => (
-                        <div key={fld.key} className={fld.col === 2 ? 'col-span-2' : 'col-span-1'}>
+                        <div key={fld.key} className={fld.col === 2 ? 'sm:col-span-2' : 'col-span-1'}>
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5 flex items-center gap-1">
                                 <fld.icon size={10} />{fld.label}
                             </label>
@@ -1539,17 +1539,17 @@ function PanTab() {
             {/* Review & Submit */}
             {step === 2 && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-2xl border-2 p-6 shadow-sm" style={{ borderColor: NAVY }}>
+                    className="bg-white rounded-2xl border-2 p-4 sm:p-6 shadow-sm" style={{ borderColor: NAVY }}>
                     <h3 className="font-black text-slate-900 mb-4">Review & Confirm</h3>
-                    <div className="grid grid-cols-2 gap-3 text-sm mb-6">
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 text-sm mb-6">
                         {Object.entries(form).filter(([k, v]) => v).map(([k, v]) => (
-                            <div key={k} className="flex flex-col">
+                            <div key={k} className="flex flex-col min-w-0">
                                 <span className="text-[9px] font-black text-slate-400 uppercase">{k.replace(/([A-Z])/g, ' $1')}</span>
-                                <span className="font-bold text-slate-800" style={{ textTransform: k === 'fullName' || k === 'fatherName' ? 'uppercase' : 'none' }}>{v}</span>
+                                <span className="font-bold text-slate-800 break-words" style={{ textTransform: k === 'fullName' || k === 'fatherName' ? 'uppercase' : 'none' }}>{v}</span>
                             </div>
                         ))}
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex flex-col-reverse sm:flex-row gap-3">
                         <button onClick={() => setStep(1)} className="flex-1 py-3 rounded-xl border-2 border-slate-200 font-black text-sm text-slate-600 hover:bg-slate-50">← Edit</button>
                         <motion.button onClick={handleSubmit} disabled={loading}
                             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}

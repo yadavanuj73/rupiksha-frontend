@@ -219,7 +219,7 @@ const Login = () => {
 
     // Lock page scroll on body so internal left pane scrolls cleanly without double scrollbars
     useEffect(() => {
-        if (portal === 'select') return undefined;
+        if (portal === 'select' || (typeof window !== 'undefined' && window.innerWidth < 768)) return undefined;
         const prevHtml = document.documentElement.style.overflow;
         const prevBody = document.body.style.overflow;
         document.documentElement.style.overflow = 'hidden';
@@ -231,16 +231,16 @@ const Login = () => {
     }, [portal]);
 
     const portalShellClass =
-        "h-screen max-h-[100dvh] overflow-hidden bg-white flex flex-col font-['Outfit',sans-serif]";
+        "min-h-dvh md:h-dvh md:max-h-[100dvh] overflow-x-clip md:overflow-hidden bg-white flex flex-col font-['Outfit',sans-serif]";
     const portalHeaderClass =
-        'shrink-0 bg-white/80 backdrop-blur-md px-6 md:px-12 py-2.5 flex items-center justify-between shadow-sm z-50 border-b border-slate-100';
-    const portalMainClass = 'flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden';
+        'shrink-0 bg-white/80 backdrop-blur-md px-4 sm:px-6 md:px-12 py-2.5 flex items-center justify-between gap-2 shadow-sm z-50 border-b border-slate-100';
+    const portalMainClass = 'flex-1 min-h-0 flex flex-col md:flex-row md:overflow-hidden';
     const portalLeftClass =
-        'w-full md:w-1/2 lg:w-[40%] p-4 md:p-6 flex flex-col items-center bg-[#FFFBF2] min-h-0 overflow-y-auto overscroll-y-contain';
+        'w-full md:w-1/2 lg:w-[40%] p-4 sm:p-5 md:p-6 flex flex-col items-center bg-[#FFFBF2] min-h-0 md:overflow-y-auto overscroll-y-contain';
     const portalLeftInnerClass =
-        'w-full max-w-[420px] space-y-3 md:space-y-4 my-auto py-4';
+        'w-full max-w-[420px] space-y-3 md:space-y-4 my-auto py-3 sm:py-4';
     const portalWelcomeClass = 'text-2xl md:text-3xl font-black text-slate-900 tracking-tight';
-    const portalCardBodyClass = 'p-6 md:p-8';
+    const portalCardBodyClass = 'p-4 sm:p-6 md:p-8';
 
     const handleAction = async (e) => {
         e.preventDefault();
@@ -344,7 +344,7 @@ const Login = () => {
     // -- Portal Selection Screen --------------------------------------------
     if (portal === 'select') {
         return (
-            <div className="h-screen bg-white flex flex-col items-center justify-center font-['Outfit',sans-serif] relative overflow-hidden p-4 md:p-8">
+            <div className="min-h-dvh bg-white flex flex-col items-center justify-center font-['Outfit',sans-serif] relative overflow-y-auto overflow-x-clip p-4 py-6 md:p-8">
                 {/* ── PREMIUM MESH BACKGROUND ── */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
                     <motion.div

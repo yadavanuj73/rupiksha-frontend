@@ -98,7 +98,7 @@ export default function ServiceDetail() {
               >
                 {service.badge}
               </span>
-              <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight">
                 {service.title}
               </h1>
               <p className="text-xl font-bold" style={{ color: service.accent }}>
@@ -108,7 +108,7 @@ export default function ServiceDetail() {
                 {service.description}
               </p>
 
-              <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2.5 sm:gap-3 pt-2">
                 {service.stats.map((s) => (
                   <div
                     key={s.label}

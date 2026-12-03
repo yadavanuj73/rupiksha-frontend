@@ -323,7 +323,7 @@ const OtpLoginForm = ({ role = 'RETAILER', onBackToPassword, onSuccess, portalTi
             {/* ── STEP 2: OTP VERIFICATION ── */}
             {step === 'verify' && (
                 <form onSubmit={handleVerifyOtp} className="space-y-4">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200/60">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200/60">
                         <span>Code sent to <b className="text-slate-900 font-bold">{getMaskedMobile(mobile)}</b></span>
                         <button
                             type="button"
@@ -340,7 +340,7 @@ const OtpLoginForm = ({ role = 'RETAILER', onBackToPassword, onSuccess, portalTi
                     </div>
 
                     {/* 6-box OTP input */}
-                    <div className="flex items-center justify-between gap-2" onPaste={handleOtpPaste}>
+                    <div className="grid grid-cols-6 gap-1.5 sm:gap-2" onPaste={handleOtpPaste}>
                         {otpDigits.map((digit, idx) => (
                             <input
                                 key={idx}
@@ -352,7 +352,7 @@ const OtpLoginForm = ({ role = 'RETAILER', onBackToPassword, onSuccess, portalTi
                                 value={digit}
                                 onChange={(e) => handleOtpChange(idx, e.target.value)}
                                 onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                                className="w-12 h-13 text-center text-lg font-black text-slate-900 bg-white border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:bg-blue-50/20 outline-none transition-all shadow-sm"
+                                className="w-full h-11 sm:h-13 text-center text-base sm:text-lg font-black text-slate-900 bg-white border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:bg-blue-50/20 outline-none transition-all shadow-sm"
                             />
                         ))}
                     </div>

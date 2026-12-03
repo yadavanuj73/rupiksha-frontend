@@ -310,22 +310,22 @@ const SuperDistributors = () => {
                 {selectedDistributor && (
                     <motion.div
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-4"
+                        className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
                     >
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0, y: 30 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.9, opacity: 0, y: 30 }}
-                            className="bg-white w-full max-w-3xl rounded-[3rem] overflow-hidden shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)]"
+                            className="bg-white w-full max-w-3xl rounded-3xl sm:rounded-[3rem] max-h-[92dvh] overflow-y-auto shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] my-auto"
                         >
-                            <div className="px-10 py-8 border-b border-slate-100 flex items-center justify-between bg-[#f8fafc]">
-                                <div className="flex items-center gap-5">
-                                    <div className="w-16 h-16 rounded-[1.5rem] bg-gradient-to-br from-amber-500 to-amber-600 text-white flex items-center justify-center text-2xl font-black italic shadow-2xl shadow-amber-500/40 border-4 border-white">
+                            <div className="px-5 sm:px-10 py-5 sm:py-8 border-b border-slate-100 flex items-center justify-between gap-3 bg-[#f8fafc] sticky top-0 z-10">
+                                <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+                                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl sm:rounded-[1.5rem] bg-gradient-to-br from-amber-500 to-amber-600 text-white flex items-center justify-center text-xl sm:text-2xl font-black italic shadow-2xl shadow-amber-500/40 border-4 border-white shrink-0">
                                         {(selectedDistributor.name || 'D').charAt(0).toUpperCase()}
                                     </div>
-                                    <div>
-                                        <h3 className="text-xl font-black text-slate-800 uppercase italic tracking-tight">{selectedDistributor.name}</h3>
-                                        <div className="flex items-center gap-2 mt-1">
+                                    <div className="min-w-0">
+                                        <h3 className="text-base sm:text-xl font-black text-slate-800 uppercase italic tracking-tight truncate">{selectedDistributor.name}</h3>
+                                        <div className="flex flex-wrap items-center gap-2 mt-1">
                                             <span className="text-[9px] font-black bg-blue-600 text-white px-3 py-0.5 rounded-full uppercase tracking-[0.1em]">Distributor Account</span>
                                             <span className={`text-[9px] font-black px-3 py-0.5 rounded-full uppercase tracking-[0.1em]
                                                 ${selectedDistributor.status === 'Approved' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
@@ -334,16 +334,16 @@ const SuperDistributors = () => {
                                         </div>
                                     </div>
                                 </div>
-                                <button onClick={() => setSelectedDistributor(null)} className="p-3 text-slate-400 hover:text-slate-900 hover:bg-slate-200 rounded-2xl transition-all">
-                                    <X size={28} />
+                                <button onClick={() => setSelectedDistributor(null)} className="p-2 sm:p-3 text-slate-400 hover:text-slate-900 hover:bg-slate-200 rounded-2xl transition-all shrink-0">
+                                    <X size={24} />
                                 </button>
                             </div>
 
-                            <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-10">
-                                <div className="space-y-8">
-                                    <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100">
+                            <div className="p-5 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10">
+                                <div className="space-y-6 sm:space-y-8 min-w-0">
+                                    <div className="bg-slate-50 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100">
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2 italic"><Users size={12} className="text-amber-500" /> General Info</p>
-                                        <div className="grid grid-cols-2 gap-6">
+                                        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-4 sm:gap-6">
                                             <div>
                                                 <p className="text-[9px] font-bold text-slate-400 uppercase">Username</p>
                                                 <p className="text-xs font-black text-slate-700">{selectedDistributor.username}</p>
@@ -454,31 +454,31 @@ const SuperDistributors = () => {
                 {isAddModalOpen && (
                     <motion.div
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[110] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-4"
+                        className="fixed inset-0 z-[110] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
                     >
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0, y: 30 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.9, opacity: 0, y: 30 }}
-                            className="bg-white w-full max-w-2xl rounded-[3rem] overflow-hidden shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)]"
+                            className="bg-white w-full max-w-2xl rounded-3xl sm:rounded-[3rem] max-h-[92dvh] overflow-y-auto shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] my-auto"
                         >
-                            <div className="px-10 py-8 border-b border-slate-100 flex items-center justify-between bg-[#f8fafc]">
-                                <div>
-                                    <h3 className="text-xl font-black text-slate-800 uppercase italic tracking-tight">
+                            <div className="px-5 sm:px-10 py-5 sm:py-8 border-b border-slate-100 flex items-center justify-between gap-3 bg-[#f8fafc] sticky top-0 z-10">
+                                <div className="min-w-0">
+                                    <h3 className="text-lg sm:text-xl font-black text-slate-800 uppercase italic tracking-tight">
                                         {showOTPView ? 'Verify Distributor' : 'Add Partner Distributor'}
                                     </h3>
-                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 truncate">
                                         {showOTPView ? `Enter 6-digit code sent to ${addForm.email}` : 'Onboard a new distributor directly'}
                                     </p>
                                 </div>
-                                <button onClick={() => { setIsAddModalOpen(false); setShowOTPView(false); }} className="p-3 text-slate-400 hover:text-slate-900 hover:bg-slate-200 rounded-2xl transition-all">
+                                <button onClick={() => { setIsAddModalOpen(false); setShowOTPView(false); }} className="p-2 sm:p-3 text-slate-400 hover:text-slate-900 hover:bg-slate-200 rounded-2xl transition-all shrink-0">
                                     <X size={24} />
                                 </button>
                             </div>
 
                             {!showOTPView ? (
-                                <form onSubmit={handleInvite} className="p-10 space-y-6">
-                                    <div className="grid grid-cols-2 gap-6">
+                                <form onSubmit={handleInvite} className="p-5 sm:p-10 space-y-5 sm:space-y-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                                         <div className="space-y-2">
                                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Full Name</label>
                                             <input required type="text" value={addForm.name} onChange={e => setAddForm({ ...addForm, name: e.target.value })} className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl py-3 px-5 text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500 transition-all" />
@@ -583,13 +583,13 @@ const SuperDistributors = () => {
                 {showSuccessView && (
                     <motion.div
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[200] bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 bg-[url('https://www.transparenttextures.com/patterns/confetti.png')]"
+                        className="fixed inset-0 z-[200] bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-[url('https://www.transparenttextures.com/patterns/confetti.png')]"
                     >
                         <motion.div
                             initial={{ scale: 0.8, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.8, opacity: 0 }}
-                            className="bg-white w-full max-w-md rounded-[3rem] overflow-hidden shadow-2xl text-center p-10 relative"
+                            className="bg-white w-full max-w-md rounded-3xl sm:rounded-[3rem] max-h-[92dvh] overflow-y-auto shadow-2xl text-center p-5 sm:p-10 relative my-auto"
                         >
                             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-400 via-emerald-400 to-blue-400"></div>
 

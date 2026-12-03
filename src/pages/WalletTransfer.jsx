@@ -753,61 +753,61 @@ export default function WalletTransfer() {
             {/* 3. Confirmation Review Modal */}
             <AnimatePresence>
                 {showConfirmModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+                    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto relative"
+                            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-4 sm:p-6 space-y-4 max-h-[92dvh] overflow-y-auto relative my-auto"
                         >
-                            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                                <div className="flex items-center gap-2">
-                                    <ShieldCheck className="text-blue-600" size={22} />
+                            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <ShieldCheck className="text-blue-600 shrink-0" size={22} />
                                     <h3 className="text-base font-black text-slate-900">Confirm Wallet Transfer</h3>
                                 </div>
                                 <button
                                     onClick={() => !transferring && setShowConfirmModal(false)}
-                                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                                    className="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0 p-1"
                                 >
                                     <X size={18} />
                                 </button>
                             </div>
 
-                            <div className="p-4 bg-blue-50/60 rounded-xl border border-blue-100 space-y-2.5 text-xs">
-                                <div className="flex justify-between">
+                            <div className="p-3.5 sm:p-4 bg-blue-50/60 rounded-xl border border-blue-100 space-y-2.5 text-xs">
+                                <div className="flex flex-wrap justify-between gap-2">
                                     <span className="text-slate-500 font-bold">Recipient Name:</span>
-                                    <span className="text-slate-900 font-black">{selectedRecipient?.fullName}</span>
+                                    <span className="text-slate-900 font-black break-words text-right">{selectedRecipient?.fullName}</span>
                                 </div>
-                                <div className="flex justify-between">
+                                <div className="flex flex-wrap justify-between gap-2">
                                     <span className="text-slate-500 font-bold">Party Code:</span>
-                                    <span className="text-slate-900 font-mono font-black">{selectedRecipient?.partyCode}</span>
+                                    <span className="text-slate-900 font-mono font-black break-all text-right">{selectedRecipient?.partyCode}</span>
                                 </div>
-                                <div className="flex justify-between">
+                                <div className="flex flex-wrap justify-between gap-2">
                                     <span className="text-slate-500 font-bold">Recipient Mobile:</span>
-                                    <span className="text-slate-900 font-mono font-bold">{selectedRecipient?.mobile}</span>
+                                    <span className="text-slate-900 font-mono font-bold text-right">{selectedRecipient?.mobile}</span>
                                 </div>
-                                <div className="flex justify-between">
+                                <div className="flex flex-wrap justify-between gap-2">
                                     <span className="text-slate-500 font-bold">Recipient Role:</span>
                                     <span className="text-indigo-700 font-black uppercase text-[10px]">{selectedRecipient?.role}</span>
                                 </div>
                             </div>
 
                             <div className="space-y-2 text-xs border-y border-slate-100 py-3">
-                                <div className="flex justify-between text-slate-600 font-bold">
+                                <div className="flex justify-between gap-2 text-slate-600 font-bold">
                                     <span>Transfer Amount:</span>
                                     <span className="text-slate-900 font-black">₹{parseFloat(amount).toFixed(2)}</span>
                                 </div>
-                                <div className="flex justify-between text-slate-600 font-bold">
+                                <div className="flex justify-between gap-2 text-slate-600 font-bold">
                                     <span>Platform Fee:</span>
                                     <span className="text-emerald-600 font-black">₹0.00</span>
                                 </div>
-                                <div className="flex justify-between text-slate-900 font-black text-sm pt-1">
+                                <div className="flex justify-between gap-2 text-slate-900 font-black text-sm pt-1">
                                     <span>Total Debit Amount:</span>
                                     <span className="text-blue-600">₹{parseFloat(amount).toFixed(2)}</span>
                                 </div>
                             </div>
 
-                            <div className="flex gap-3 pt-2">
+                            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-2">
                                 <button
                                     type="button"
                                     onClick={() => setShowConfirmModal(false)}

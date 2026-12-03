@@ -191,8 +191,8 @@ const RetailerEKYC = ({ user, onComplete }) => {
     };
 
     return (
-        <div className="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xl flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0.9, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2.5rem] shadow-2xl p-8 w-full max-w-2xl border border-slate-200 overflow-y-auto max-h-[95vh]">
+        <div className="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xl flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+            <motion.div initial={{ opacity: 0.9, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl p-4 sm:p-8 w-full max-w-2xl border border-slate-200 overflow-y-auto max-h-[92dvh] my-auto">
                 {step < 4 && <Stepper />}
 
                 <AnimatePresence mode="wait">
@@ -205,10 +205,10 @@ const RetailerEKYC = ({ user, onComplete }) => {
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                <div className="space-y-1 md:col-span-2 bg-slate-50 p-6 rounded-[2rem] border-2 border-slate-100 relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 px-4 py-1 bg-indigo-600 text-white text-[8px] font-black uppercase tracking-widest rounded-bl-xl">DigiLocker Verified Gateway</div>
+                                <div className="space-y-1 md:col-span-2 bg-slate-50 p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] border-2 border-slate-100 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 px-3 sm:px-4 py-1 bg-indigo-600 text-white text-[8px] font-black uppercase tracking-widest rounded-bl-xl">DigiLocker Verified Gateway</div>
                                     <label className="text-[9px] font-black text-slate-400 uppercase ml-2">Aadhaar Number (12 Digits)</label>
-                                    <div className="flex gap-2">
+                                    <div className="flex flex-wrap gap-2">
                                         <input
                                             type="text"
                                             maxLength={12}
@@ -352,7 +352,7 @@ const RetailerEKYC = ({ user, onComplete }) => {
                                         <input type="file" className="hidden" accept="image/*" onChange={e => handlePhotoChange(e, 'shopPhoto')} />
                                     </label>
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-4">
                                     <label className="h-28 border-2 border-dashed border-slate-200 rounded-3xl flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 overflow-hidden">
                                         {details.aadhaarFront ? <img src={details.aadhaarFront} className="w-full h-full object-cover" /> : <><FileUp size={20} className="text-slate-400" /><span className="text-[9px] font-black text-slate-400 uppercase mt-2">Aadhaar Front</span></>}
                                         <input type="file" className="hidden" accept="image/*" onChange={e => handlePhotoChange(e, 'aadhaarFront')} />

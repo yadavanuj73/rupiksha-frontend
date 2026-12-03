@@ -102,13 +102,13 @@ const Travel = () => {
                 </div>
             </div>
 
-            <div className="flex-1 p-6 md:p-8 overflow-y-auto">
-                <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 max-w-7xl mx-auto">
-                    <div className="space-y-8">
+            <div className="flex-1 p-3 sm:p-6 md:p-8 overflow-y-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 sm:gap-8 max-w-7xl mx-auto">
+                    <div className="space-y-5 sm:space-y-8 min-w-0">
 
                         {/* Search Panel */}
-                        <div className="bg-white rounded-[2rem] border border-slate-200 shadow-xl overflow-hidden">
-                            <div className="p-10 space-y-8">
+                        <div className="bg-white rounded-2xl sm:rounded-[2rem] border border-slate-200 shadow-xl overflow-hidden">
+                            <div className="p-4 sm:p-6 md:p-10 space-y-5 sm:space-y-8">
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">From</label>
@@ -160,12 +160,12 @@ const Travel = () => {
                         </div>
 
                         {/* Offers & Details */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                            <div className="md:col-span-2 bg-white rounded-[2rem] border border-slate-200 shadow-sm p-8 space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8">
+                            <div className="md:col-span-2 bg-white rounded-2xl sm:rounded-[2rem] border border-slate-200 shadow-sm p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6 min-w-0">
                                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">Exclusive Offers</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     {[1, 2].map(i => (
-                                        <div key={i} className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-6 relative overflow-hidden group">
+                                        <div key={i} className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 sm:p-6 relative overflow-hidden group">
                                             <div className="relative z-10 space-y-2">
                                                 <span className="bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded uppercase">Travel Sale</span>
                                                 <h4 className="text-lg font-black text-slate-800 leading-tight">GET UPTO ₹2000 OFF</h4>
@@ -178,7 +178,7 @@ const Travel = () => {
                                     ))}
                                 </div>
                             </div>
-                            <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-8 space-y-6">
+                            <div className="bg-white rounded-2xl sm:rounded-[2rem] border border-slate-200 shadow-sm p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6 min-w-0">
                                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">Recent Search</h3>
                                 <div className="space-y-4">
                                     {[
@@ -200,9 +200,9 @@ const Travel = () => {
                     </div>
 
                     {/* RIGHT: UNIFIED RETAILER HUB */}
-                    <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden divide-y divide-slate-100 h-fit sticky top-0">
+                    <div className="bg-white rounded-3xl sm:rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden divide-y divide-slate-100 h-fit lg:sticky lg:top-0 min-w-0">
                         {/* Wallet */}
-                        <div className="p-8 relative overflow-hidden group">
+                        <div className="p-5 sm:p-8 relative overflow-hidden group">
                             <div className="absolute top-0 right-0 w-32 h-32 bg-sky-50 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110 opacity-50" />
                             <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 relative z-10">
                                 <Wallet size={14} className="text-sky-500" /> Travel Wallet
@@ -210,7 +210,7 @@ const Travel = () => {
                             <div className="relative z-10">
                                 <div className="flex items-baseline gap-1">
                                     <span className="text-2xl font-bold text-slate-400">₹</span>
-                                    <span className="text-4xl font-black text-slate-900 tracking-tighter">
+                                    <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tighter break-all">
                                         {user?.wallet?.balance || "0.00"}
                                     </span>
                                 </div>
@@ -222,7 +222,7 @@ const Travel = () => {
                         </div>
 
                         {/* Bank */}
-                        <div className="p-8">
+                        <div className="p-5 sm:p-8">
                             <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                                 <Landmark size={14} className="text-emerald-500" /> Linked Accounts
                             </h3>
@@ -248,7 +248,7 @@ const Travel = () => {
                         </div>
 
                         {/* Location */}
-                        <div className="p-8 bg-slate-50/50">
+                        <div className="p-5 sm:p-8 bg-slate-50/50">
                             <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                                 <MapPin size={14} className="text-red-500" /> Booking Location
                             </h3>

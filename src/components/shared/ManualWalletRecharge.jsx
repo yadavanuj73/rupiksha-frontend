@@ -234,7 +234,7 @@ const ManualWalletRecharge = ({ portalTitle = 'Retailer Portal', onSuccess }) =>
             <div className="grid grid-cols-1 lg:grid-cols-[35%_minmax(0,1fr)] gap-4 items-start">
                 {/* ── LEFT SIDE (35%): STEP 1: SELECT RECEIVING BANK ACCOUNT (WITH INTERNAL VERTICAL SCROLL) ── */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs shadow-sm shadow-blue-500/20">
                                 1
@@ -355,7 +355,7 @@ const ManualWalletRecharge = ({ portalTitle = 'Retailer Portal', onSuccess }) =>
 
                 {/* ── RIGHT SIDE (65%): STEP 2: ENTER FUND REQUEST & TRANSFER DETAILS (COMPACT, ZERO SCROLL) ── */}
                 <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-sm space-y-3">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs shadow-sm shadow-blue-500/20">
                                 2

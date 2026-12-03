@@ -532,12 +532,12 @@ const PendingFundRequestsTab = ({ users = [], onToast, onRefresh }) => {
             {/* ── Approve Confirmation Modal ── */}
             <AnimatePresence>
                 {approveModalItem && !pinModalConfig && (
-                    <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-[250] overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-hidden"
+                            className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-y-auto max-h-[92dvh] my-auto"
                         >
                             <div className="p-6 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
                                 <div className="flex items-center gap-3">
@@ -620,12 +620,12 @@ const PendingFundRequestsTab = ({ users = [], onToast, onRefresh }) => {
             {/* ── Decline Confirmation Modal ── */}
             <AnimatePresence>
                 {declineModalItem && !pinModalConfig && (
-                    <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-[250] overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-hidden"
+                            className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-y-auto max-h-[92dvh] my-auto"
                         >
                             <div className="p-6 bg-gradient-to-r from-rose-600 to-red-600 text-white flex items-center justify-between">
                                 <div className="flex items-center gap-3">
@@ -720,12 +720,12 @@ const PendingFundRequestsTab = ({ users = [], onToast, onRefresh }) => {
             {/* ── Create New Request Modal ── */}
             <AnimatePresence>
                 {showCreateModal && (
-                    <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-[250] overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-hidden"
+                            className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-y-auto max-h-[92dvh] my-auto"
                         >
                             <div className="p-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white flex items-center justify-between">
                                 <h3 className="font-black text-base uppercase tracking-tight">Raise Fund Request</h3>

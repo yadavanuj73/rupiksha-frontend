@@ -34,6 +34,8 @@ import AdminBankAccountManagement from './components/AdminBankAccountManagement'
 import AdminTransactions from './components/AdminTransactions';
 import { useAuth } from '../context/AuthContext';
 import { generateUniquePartyCode, stateCodeMap } from '../database/partyCode';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 const Admin = () => {
     const navigate = useNavigate();
@@ -112,8 +114,10 @@ const Admin = () => {
     const [status, setStatus] = useState(null);
     const [showMobileSidebar, setShowMobileSidebar] = useState(false);
 
-    const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
-    const [isTablet, setIsTablet] = useState(typeof window !== 'undefined' ? (window.innerWidth >= 768 && window.innerWidth < 1024) : false);
+    const isDesktop = useMediaQuery('(min-width: 1024px)');
+    const isMobile = !isDesktop;
+    const isTablet = false;
+    useBodyScrollLock(showMobileSidebar && !isDesktop);
     const [isHovered, setIsHovered] = useState(false);
     const [sidebarExpanded, setSidebarExpanded] = useState(false);
     const [isSidebarLocked, setIsSidebarLocked] = useState(() => localStorage.getItem('rupiksha_admin_sidebar_locked') === 'true');
@@ -124,19 +128,9 @@ const Admin = () => {
             return next;
         });
     };
-    const isExpanded = isMobile
+    const isExpanded = !isDesktop
         ? true
-        : (isTablet ? sidebarExpanded : (isHovered || isSidebarLocked));
-
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-        const handleResize = () => {
-            setIsMobile(window.innerWidth < 768);
-            setIsTablet(window.innerWidth >= 768 && window.innerWidth < 1024);
-        };
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
+        : (isHovered || isSidebarLocked);
 
     // SUPER_DISTRIBUTOR Addition States
     const [showAddSAModal, setShowAddSAModal] = useState(false);
@@ -728,14 +722,14 @@ const Admin = () => {
                 />
             </div>
 
-            <div className="p-6 bg-white rounded-2xl shadow-sm border border-slate-100 space-y-4">
-                <div className="flex justify-between items-center">
+            <div className="p-4 sm:p-6 bg-white rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3">
                     <h3 className="font-bold text-slate-700 flex items-center gap-2"><BarChart3 size={18} className="text-blue-500" /> Weekly Activity Chart</h3>
-                    <input type="text" className="w-64 p-2 bg-slate-50 border rounded-lg text-sm font-bold"
+                    <input type="text" className="w-full sm:w-64 p-2 bg-slate-50 border rounded-lg text-sm font-bold"
                         value={data.chartTitle}
                         onChange={(e) => setData({ ...data, chartTitle: e.target.value })} />
                 </div>
-                <div className="grid grid-cols-7 gap-4">
+                <div className="grid grid-cols-2 min-[420px]:grid-cols-4 sm:grid-cols-7 gap-3 sm:gap-4">
                     {(data.chartData || []).map((item, idx) => (
                         <div key={idx} className="flex flex-col gap-2">
                             <span className="text-[10px] font-bold text-slate-400 text-center uppercase">{item.name}</span>
@@ -1304,22 +1298,22 @@ const Admin = () => {
     };
 
     const SAApprovalModal = () => (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md border border-slate-200">
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                        <ShieldCheck size={20} className="text-indigo-500" /> Approve Super Distributor
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white rounded-2xl shadow-2xl p-5 sm:p-8 w-full max-w-md border border-slate-200 max-h-[92dvh] overflow-y-auto my-auto">
+                <div className="flex justify-between items-center gap-2 mb-4">
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <ShieldCheck size={20} className="text-indigo-500 shrink-0" /> Approve Super Distributor
                     </h3>
-                    <button onClick={() => setShowSAApprovalModal(false)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+                    <button onClick={() => setShowSAApprovalModal(false)} className="text-slate-400 hover:text-slate-600 shrink-0"><X size={24} /></button>
                 </div>
 
-                <div className="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2 mb-5">
+                <div className="flex flex-wrap items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2 mb-5">
                     <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest">Mail recipient:</span>
-                    <span className="text-xs font-black text-indigo-700 ml-auto">{selectedSA?.email || 'No email on record'}</span>
+                    <span className="text-xs font-black text-indigo-700 ml-auto break-all">{selectedSA?.email || 'No email on record'}</span>
                 </div>
 
                 <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Super Distributor Name</label>
                             <p className="p-3 bg-slate-50 rounded-lg font-bold text-slate-700 text-sm">{selectedSA?.name || selectedSA?.mobile}</p>
@@ -1350,24 +1344,24 @@ const Admin = () => {
     );
 
     const ApprovalModal = () => (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md border border-slate-200"
+                className="bg-white rounded-2xl shadow-2xl p-5 sm:p-8 w-full max-w-md border border-slate-200 max-h-[92dvh] overflow-y-auto my-auto"
             >
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                        <CheckCircle2 size={20} className="text-emerald-500" /> Approve Retailer
+                <div className="flex justify-between items-center gap-2 mb-4">
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <CheckCircle2 size={20} className="text-emerald-500 shrink-0" /> Approve Retailer
                     </h3>
-                    <button onClick={() => setShowApprovalModal(false)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+                    <button onClick={() => setShowApprovalModal(false)} className="text-slate-400 hover:text-slate-600 shrink-0"><X size={24} /></button>
                 </div>
 
-                <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 mb-5">
+                <div className="flex flex-wrap items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 mb-5">
                     <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest">Mail recipient:</span>
-                    <span className="text-xs font-black text-emerald-700 ml-auto">{selectedUser?.email || 'No email on record'}</span>
+                    <span className="text-xs font-black text-emerald-700 ml-auto break-all">{selectedUser?.email || 'No email on record'}</span>
                 </div>
 
                 <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Retailer Name</label>
                             <p className="p-3 bg-slate-50 rounded-lg font-bold text-slate-700 text-sm">{selectedUser?.name || selectedUser?.mobile}</p>
@@ -1508,9 +1502,9 @@ const Admin = () => {
     );
 
     const ChangeRoleModal = () => (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                className="bg-white rounded-[2.5rem] shadow-2xl p-10 w-full max-w-md border border-slate-200"
+                className="bg-white rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-5 sm:p-10 w-full max-w-md border border-slate-200 max-h-[92dvh] overflow-y-auto my-auto"
             >
                 <div className="flex justify-between items-center mb-8">
                     <div>
@@ -1570,29 +1564,29 @@ const Admin = () => {
     );
 
     const AddSuperDistributorModal = () => (
-        <div className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
                 initial={{ scale: 0.9, opacity: 0, y: 40 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                className="bg-white w-full max-w-lg rounded-[2.5rem] overflow-hidden shadow-2xl relative"
+                className="bg-white w-full max-w-lg rounded-3xl sm:rounded-[2.5rem] overflow-hidden shadow-2xl relative max-h-[92dvh] flex flex-col my-auto"
             >
-                <div className="px-10 py-8 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
-                    <div>
-                        <h3 className="text-xl font-black text-slate-800 uppercase italic tracking-tight">
+                <div className="px-5 sm:px-10 py-5 sm:py-8 border-b border-slate-100 flex items-center justify-between gap-2 bg-white sticky top-0 z-10">
+                    <div className="min-w-0">
+                        <h3 className="text-lg sm:text-xl font-black text-slate-800 uppercase italic tracking-tight truncate">
                             {showSAOTPView ? 'Confirm Identity' : 'Provision SUPER_DISTRIBUTOR'}
                         </h3>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 truncate">
                             {showSAOTPView ? `Enter OTP sent to ${saForm.email}` : 'Direct registration of high-level distributors'}
                         </p>
                     </div>
-                    <button onClick={() => { setShowAddSAModal(false); setShowSAOTPView(false); }} className="p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-2xl transition-all">
+                    <button onClick={() => { setShowAddSAModal(false); setShowSAOTPView(false); }} className="p-2 sm:p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-2xl transition-all shrink-0">
                         <X size={24} />
                     </button>
                 </div>
 
                 {!showSAOTPView ? (
-                    <form onSubmit={handleInviteSA} className="p-10 space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
-                        <div className="grid grid-cols-2 gap-5">
+                    <form onSubmit={handleInviteSA} className="p-5 sm:p-10 space-y-5 sm:space-y-6 overflow-y-auto flex-1 custom-scrollbar">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Partner Name</label>
                                 <input required type="text" value={saForm.name} onChange={e => setSaForm({ ...saForm, name: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="Full Name" />
@@ -1602,7 +1596,7 @@ const Admin = () => {
                                 <input required type="text" value={saForm.businessName} onChange={e => setSaForm({ ...saForm, businessName: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="Business ID" />
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Mobile No</label>
                                 <input required type="tel" maxLength="10" value={saForm.mobile} onChange={e => setSaForm({ ...saForm, mobile: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="Primary Contact" />
@@ -1612,7 +1606,7 @@ const Admin = () => {
                                 <input required type="email" value={saForm.email} onChange={e => setSaForm({ ...saForm, email: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="verification@email.com" />
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Zone</label>
                                 <select value={saForm.state} onChange={e => setSaForm({ ...saForm, state: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none appearance-none">
@@ -1636,12 +1630,13 @@ const Admin = () => {
                         </div>
                     </form>
                 ) : (
-                    <div className="p-10 space-y-10 text-center">
-                        <div className="flex justify-center gap-3">
+                    <div className="p-5 sm:p-10 space-y-6 sm:space-y-10 text-center overflow-y-auto">
+                        <div className="grid grid-cols-6 gap-1.5 sm:gap-3">
                             {[...Array(6)].map((_, i) => (
                                 <input
                                     key={i}
                                     type="text"
+                                    inputMode="numeric"
                                     maxLength="1"
                                     value={saOtp[i] || ''}
                                     onChange={e => {
@@ -1658,7 +1653,7 @@ const Admin = () => {
                                             e.target.previousSibling.focus();
                                         }
                                     }}
-                                    className="w-12 h-16 text-center text-2xl font-black bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-[#4f46e5] transition-all outline-none shadow-sm"
+                                    className="w-full h-12 sm:h-16 text-center text-lg sm:text-2xl font-black bg-slate-50 border-2 border-slate-100 rounded-xl sm:rounded-2xl focus:border-[#4f46e5] transition-all outline-none shadow-sm"
                                 />
                             ))}
                         </div>
@@ -1685,33 +1680,33 @@ const Admin = () => {
     );
 
     const AddMemberModal = () => (
-        <div className="fixed inset-0 z-[150] bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[150] bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                className="bg-white w-full max-w-xl rounded-[3rem] overflow-hidden shadow-2xl relative"
+                className="bg-white w-full max-w-xl rounded-3xl sm:rounded-[3rem] overflow-hidden shadow-2xl relative max-h-[92dvh] flex flex-col my-auto"
             >
-                <div className="p-8 border-b border-slate-100 flex items-center justify-between">
-                    <div>
-                        <h3 className="text-xl font-black text-slate-800 uppercase italic">Add Network Partner</h3>
+                <div className="p-5 sm:p-8 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                    <div className="min-w-0">
+                        <h3 className="text-lg sm:text-xl font-black text-slate-800 uppercase italic truncate">Add Network Partner</h3>
                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Direct system provisioning</p>
                     </div>
-                    <button onClick={() => setShowAddMemberModal(false)} className="p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-2xl transition-all"><X size={24} /></button>
+                    <button onClick={() => setShowAddMemberModal(false)} className="p-2 sm:p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-2xl transition-all shrink-0"><X size={24} /></button>
                 </div>
 
-                <form onSubmit={handleUnifiedAddMember} className="p-8 space-y-6">
+                <form onSubmit={handleUnifiedAddMember} className="p-5 sm:p-8 space-y-5 sm:space-y-6 overflow-y-auto flex-1">
                     <div className="space-y-2">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Partner Role</label>
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-3">
                             {['RETAILER', 'DISTRIBUTOR', 'SUPER_DISTRIBUTOR'].map(r => (
                                 <button key={r} type="button" onClick={() => setMemberFormData({ ...memberFormData, role: r })}
-                                    className={`py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all border-2
-                                        ${memberFormData.role === r ? 'bg-slate-900 text-white border-transparent shadow-lg scale-105' : 'bg-slate-50 text-slate-400 border-transparent hover:border-slate-200'}`}>
+                                    className={`py-3 sm:py-3.5 px-2 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all border-2
+                                        ${memberFormData.role === r ? 'bg-slate-900 text-white border-transparent shadow-lg sm:scale-105' : 'bg-slate-50 text-slate-400 border-transparent hover:border-slate-200'}`}>
                                     {r.replace('_', ' ')}
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">Full Name</label>
                             <input required type="text" value={memberFormData.name} onChange={e => setMemberFormData({ ...memberFormData, name: e.target.value })} className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 outline-none focus:border-indigo-500 transition-all shadow-sm" />
@@ -1722,7 +1717,7 @@ const Admin = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">Business Name</label>
                             <input required type="text" value={memberFormData.businessName} onChange={e => setMemberFormData({ ...memberFormData, businessName: e.target.value })} className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 outline-none focus:border-indigo-500 transition-all shadow-sm" />
@@ -1733,7 +1728,7 @@ const Admin = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">Zone (State)</label>
                             <select value={memberFormData.state} onChange={e => setMemberFormData({ ...memberFormData, state: e.target.value })} className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 outline-none appearance-none">
@@ -1746,7 +1741,7 @@ const Admin = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">System Password (Numeric)</label>
                             <input required type="text" pattern="[0-9]*" value={memberFormData.password} onChange={e => setMemberFormData({ ...memberFormData, password: e.target.value.replace(/\D/g, '') })} className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 outline-none focus:border-indigo-500 transition-all font-mono shadow-sm" placeholder="Numbers only" />
@@ -1936,9 +1931,9 @@ const Admin = () => {
         };
 
         return (
-            <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md">
+            <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-md overflow-y-auto">
                 <motion.div initial={{ scale: 0.9, y: 40, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
-                    className="bg-white rounded-[2.5rem] shadow-2xl p-10 w-full max-w-md border border-slate-200 text-center space-y-8"
+                    className="bg-white rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-5 sm:p-10 w-full max-w-md border border-slate-200 text-center space-y-6 sm:space-y-8 max-h-[92dvh] overflow-y-auto my-auto"
                 >
                     <div className="relative">
                         <div className="w-24 h-24 bg-emerald-50 text-emerald-500 rounded-3xl flex items-center justify-center mx-auto border-4 border-emerald-100/50 shadow-inner">
@@ -1972,9 +1967,9 @@ const Admin = () => {
                         </p>
                     </div>
 
-                    <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-[2rem] p-8 text-left space-y-4 relative overflow-hidden">
+                    <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 text-left space-y-4 relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none italic font-black text-6xl">DATA</div>
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2.5 sm:gap-3">
                             <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex flex-col items-center">
                                 <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest mb-1.5 leading-none">Password</span>
                                 <span className="text-[10px] font-black text-emerald-700 uppercase tracking-wider text-center leading-tight">Set by user at registration</span>
@@ -2022,20 +2017,20 @@ const Admin = () => {
 
 
     const renderDistApprovalModal = () => (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md border border-slate-200"
+                className="bg-white rounded-2xl shadow-2xl p-5 sm:p-8 w-full max-w-md border border-slate-200 max-h-[92dvh] overflow-y-auto my-auto"
             >
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                        <Building2 size={20} className="text-amber-500" /> Approve Distributor
+                <div className="flex justify-between items-center gap-2 mb-4">
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <Building2 size={20} className="text-amber-500 shrink-0" /> Approve Distributor
                     </h3>
-                    <button onClick={() => setShowDistApprovalModal(false)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+                    <button onClick={() => setShowDistApprovalModal(false)} className="text-slate-400 hover:text-slate-600 shrink-0"><X size={24} /></button>
                 </div>
 
-                <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 mb-5">
+                <div className="flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 mb-5">
                     <span className="text-[9px] font-black text-amber-600 uppercase tracking-widest">Mail recipient:</span>
-                    <span className="text-xs font-black text-amber-700 ml-auto">{selectedDist?.email || 'No email on record'}</span>
+                    <span className="text-xs font-black text-amber-700 ml-auto break-all">{selectedDist?.email || 'No email on record'}</span>
                 </div>
 
                 <div className="space-y-4">
@@ -2096,9 +2091,9 @@ const Admin = () => {
             r.username?.includes(assignSearch)
         );
         return (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
                 <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                    className="bg-white rounded-[2.5rem] shadow-2xl p-8 w-full max-w-xl border border-slate-200 max-h-[85vh] flex flex-col"
+                    className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl p-5 sm:p-8 w-full max-w-xl border border-slate-200 max-h-[92dvh] flex flex-col my-auto"
                 >
                     <div className="flex justify-between items-center mb-6">
                         <div>
@@ -2175,29 +2170,29 @@ const Admin = () => {
     };
 
     const renderAddDistributorModal = () => (
-        <div className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
                 initial={{ scale: 0.9, opacity: 0, y: 40 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                className="bg-white w-full max-w-lg rounded-[2.5rem] overflow-hidden shadow-2xl relative"
+                className="bg-white w-full max-w-lg rounded-3xl sm:rounded-[2.5rem] overflow-hidden shadow-2xl relative max-h-[92dvh] flex flex-col my-auto"
             >
-                <div className="px-10 py-8 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
-                    <div>
-                        <h3 className="text-xl font-black text-slate-800 uppercase italic tracking-tight">
+                <div className="px-5 sm:px-10 py-5 sm:py-8 border-b border-slate-100 flex items-center justify-between gap-2 bg-white sticky top-0 z-10">
+                    <div className="min-w-0">
+                        <h3 className="text-lg sm:text-xl font-black text-slate-800 uppercase italic tracking-tight truncate">
                             {showDistOTPView ? 'Confirm Identity' : 'Provision Distributor'}
                         </h3>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1 truncate">
                             {showDistOTPView ? `Enter OTP sent to ${distForm.email}` : 'Direct registration with hierarchy assignment'}
                         </p>
                     </div>
-                    <button onClick={() => { setShowAddDistModal(false); setShowDistOTPView(false); }} className="p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-2xl transition-all">
+                    <button onClick={() => { setShowAddDistModal(false); setShowDistOTPView(false); }} className="p-2 sm:p-3 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-2xl transition-all shrink-0">
                         <X size={24} />
                     </button>
                 </div>
 
                 {!showDistOTPView ? (
-                    <form onSubmit={handleInviteDist} className="p-10 space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
-                        <div className="grid grid-cols-2 gap-5">
+                    <form onSubmit={handleInviteDist} className="p-5 sm:p-10 space-y-5 sm:space-y-6 overflow-y-auto flex-1 custom-scrollbar">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Name</label>
                                 <input required type="text" value={distForm.name} onChange={e => setDistForm({ ...distForm, name: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="Full Name" />
@@ -2207,7 +2202,7 @@ const Admin = () => {
                                 <input required type="text" value={distForm.businessName} onChange={e => setDistForm({ ...distForm, businessName: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="Business Name" />
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Mobile No</label>
                                 <input required type="tel" maxLength="10" value={distForm.mobile} onChange={e => setDistForm({ ...distForm, mobile: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="Primary Contact" />
@@ -2217,7 +2212,7 @@ const Admin = () => {
                                 <input required type="email" value={distForm.email} onChange={e => setDistForm({ ...distForm, email: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none" placeholder="verification@email.com" />
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Zone</label>
                                 <select value={distForm.state} onChange={e => setDistForm({ ...distForm, state: e.target.value })} className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl text-sm font-black text-slate-900 focus:border-[#4f46e5] focus:bg-white transition-all outline-none appearance-none">
@@ -2253,12 +2248,13 @@ const Admin = () => {
                         </div>
                     </form>
                 ) : (
-                    <div className="p-10 space-y-10 text-center">
-                        <div className="flex justify-center gap-3">
+                    <div className="p-5 sm:p-10 space-y-6 sm:space-y-10 text-center overflow-y-auto">
+                        <div className="grid grid-cols-6 gap-1.5 sm:gap-3">
                             {[...Array(6)].map((_, i) => (
                                 <input
                                     key={i}
                                     type="text"
+                                    inputMode="numeric"
                                     maxLength="1"
                                     value={distOtp[i] || ''}
                                     onChange={e => {
@@ -2275,7 +2271,7 @@ const Admin = () => {
                                             e.target.previousSibling.focus();
                                         }
                                     }}
-                                    className="w-12 h-16 text-center text-2xl font-black bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-[#4f46e5] transition-all outline-none shadow-sm"
+                                    className="w-full h-12 sm:h-16 text-center text-lg sm:text-2xl font-black bg-slate-50 border-2 border-slate-100 rounded-xl sm:rounded-2xl focus:border-[#4f46e5] transition-all outline-none shadow-sm"
                                 />
                             ))}
                         </div>
@@ -2703,18 +2699,18 @@ const Admin = () => {
 
                 {/* Doc Viewer Modal */}
                 {viewingDocs && (
-                    <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-                        <div className="bg-white rounded-[2rem] w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-                            <div className="p-6 border-b flex justify-between items-center bg-slate-50">
-                                <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                                    <FileText size={20} className="text-indigo-500" /> Documents for {viewingDocs.name}
+                    <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+                        <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-4xl max-h-[92dvh] overflow-hidden flex flex-col my-auto">
+                            <div className="p-4 sm:p-6 border-b flex justify-between items-center gap-2 bg-slate-50">
+                                <h3 className="text-sm sm:text-lg font-black text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-0 truncate">
+                                    <FileText size={20} className="text-indigo-500 shrink-0" /> <span className="truncate">Documents for {viewingDocs.name}</span>
                                 </h3>
-                                <button onClick={() => setViewingDocs(null)} className="p-2 hover:bg-slate-200 rounded-xl transition-all">
+                                <button onClick={() => setViewingDocs(null)} className="p-2 hover:bg-slate-200 rounded-xl transition-all shrink-0">
                                     <X size={24} />
                                 </button>
                             </div>
-                            <div className="flex-1 overflow-y-auto p-8 bg-slate-100/50">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/50">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
                                     {[
                                         { label: 'Aadhaar Front', img: viewingDocs.aadhaarFront || viewingDocs.aadhaar_front },
                                         { label: 'Aadhaar Back', img: viewingDocs.aadhaarBack || viewingDocs.aadhaar_back },
@@ -2744,9 +2740,9 @@ const Admin = () => {
                                     ))}
                                 </div>
                             </div>
-                            <div className="p-6 border-t bg-white flex justify-end gap-3">
-                                <button onClick={() => { handleRejectKyc(viewingDocs.username); setViewingDocs(null); }} className="px-8 py-3 bg-rose-50 text-rose-600 rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-rose-600 hover:text-white transition-all">Reject KYC</button>
-                                <button onClick={() => { handleApproveKyc(viewingDocs.username, viewingDocs.merchant_id); setViewingDocs(null); }} className="px-8 py-3 bg-emerald-600 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-emerald-700 shadow-lg shadow-emerald-500/30 transition-all">Approve KYC</button>
+                            <div className="p-4 sm:p-6 border-t bg-white flex flex-wrap justify-end gap-3">
+                                <button onClick={() => { handleRejectKyc(viewingDocs.username); setViewingDocs(null); }} className="flex-1 sm:flex-initial px-5 sm:px-8 py-3 bg-rose-50 text-rose-600 rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-rose-600 hover:text-white transition-all">Reject KYC</button>
+                                <button onClick={() => { handleApproveKyc(viewingDocs.username, viewingDocs.merchant_id); setViewingDocs(null); }} className="flex-1 sm:flex-initial px-5 sm:px-8 py-3 bg-emerald-600 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-emerald-700 shadow-lg shadow-emerald-500/30 transition-all">Approve KYC</button>
                             </div>
                         </div>
                     </div>
@@ -2986,7 +2982,7 @@ const Admin = () => {
 
 
     return (
-        <div className="h-screen flex relative overflow-hidden bg-[#fcfcf7]" style={{ fontFamily: "'Inter',sans-serif" }}>
+        <div className="h-dvh flex relative overflow-hidden bg-[#fcfcf7]" style={{ fontFamily: "'Inter',sans-serif" }}>
             {/* Modals */}
             {showApprovalModal && ApprovalModal()}
             {showDistApprovalModal && renderDistApprovalModal()}
@@ -2997,35 +2993,33 @@ const Admin = () => {
             {showAssignModal && assignTargetDist && renderAssignRetailersModal()}
             {showCredentialCard && renderCredentialSharerModal()}
 
-            {/* Mobile overlay */}
+            {/* Mobile/Tablet overlay */}
             <AnimatePresence>
-                {showMobileSidebar && (
+                {showMobileSidebar && !isDesktop && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                         onClick={() => setShowMobileSidebar(false)}
-                        className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 lg:hidden" />
+                        className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[65] lg:hidden" />
                 )}
             </AnimatePresence>
 
             {/* ── ═════════════════════ SIDEBAR ═════════════════════ ── */}
             <aside
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-                className={`fixed lg:relative bg-white border-r border-[#f1f5f9] flex flex-col h-screen z-50 transition-all duration-300 ease-in-out ${
-                    isMobile
-                        ? (showMobileSidebar ? 'translate-x-0' : '-translate-x-full')
-                        : 'translate-x-0'
+                onMouseEnter={() => isDesktop && setIsHovered(true)}
+                onMouseLeave={() => isDesktop && setIsHovered(false)}
+                aria-hidden={!isDesktop && !showMobileSidebar}
+                className={`fixed lg:relative bg-white border-r border-[#f1f5f9] flex flex-col h-dvh z-[70] lg:z-30 transition-all duration-300 ease-in-out max-w-[85vw] ${
+                    !isDesktop
+                        ? (showMobileSidebar ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none')
+                        : 'translate-x-0 pointer-events-auto'
                 } shrink-0`}
                 style={{
-                    width: isMobile
-                        ? '240px'
-                        : (isTablet
-                            ? (sidebarExpanded ? '240px' : '72px')
-                            : (isExpanded ? '240px' : '72px')
-                          )
+                    width: !isDesktop
+                        ? '256px'
+                        : (isExpanded ? '240px' : '72px')
                 }}
             >
                 {/* Logo area */}
-                <div className={`flex items-center shrink-0 py-8 ${isExpanded ? 'justify-between px-6' : 'justify-center'}`}>
+                <div className={`flex items-center shrink-0 py-6 sm:py-8 ${isExpanded ? 'justify-between px-5 sm:px-6' : 'justify-center'}`}>
                     <div className="flex items-center gap-3">
                         {isExpanded ? (
                             <img src={mainLogo} alt="Rupiksha" className="h-8 object-contain rounded-lg" />
@@ -3033,13 +3027,23 @@ const Admin = () => {
                             <img src={mainLogo} alt="R" className="w-8 h-8 object-contain rounded-lg shadow-sm" />
                         )}
                     </div>
-                    {isExpanded && !isMobile && (
+                    {isDesktop && isExpanded && (
                         <button
                             onClick={toggleSidebarLock}
                             className="p-1.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 text-[#94a3b8] hover:text-[#6366f1] transition-all"
                             title={isSidebarLocked ? "Unlock Sidebar (Auto-collapse)" : "Lock Sidebar (Always expanded)"}
                         >
                             {isSidebarLocked ? <Lock size={16} className="text-[#6366f1]" /> : <Unlock size={16} />}
+                        </button>
+                    )}
+                    {!isDesktop && (
+                        <button
+                            type="button"
+                            onClick={() => setShowMobileSidebar(false)}
+                            aria-label="Close navigation menu"
+                            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-all shrink-0"
+                        >
+                            <X size={16} />
                         </button>
                     )}
                 </div>
@@ -3445,9 +3449,27 @@ const Admin = () => {
             {/* ── ═════════════════════ MAIN ═════════════════════ ── */}
             <div className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-[#fcfcf7]`}>
 
-                {/* Top Header Removal (it's inside Overview now) */}
+                {/* Top Header Bar (Overview uses compact mobile header on < lg) */}
+                {activeSection === 'Overview' && (
+                    <header className="lg:hidden bg-white/95 backdrop-blur-md border-b border-slate-200/60 px-3 sm:px-5 py-3 flex items-center justify-between sticky top-0 z-40 shrink-0">
+                        <div className="flex items-center gap-2.5">
+                            <button type="button" onClick={() => setShowMobileSidebar(true)}
+                                aria-label="Open navigation menu"
+                                className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 hover:bg-slate-100 transition-all">
+                                <LayoutDashboard size={15} className="text-slate-600" />
+                            </button>
+                            <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider">Overview</span>
+                        </div>
+                        <button
+                            onClick={() => setShowAdminMenu(v => !v)}
+                            className="w-9 h-9 rounded-xl bg-[#6366f1] flex items-center justify-center text-white text-xs font-black shadow-md hover:bg-indigo-700 transition-colors">
+                            {(currentUser?.fullName || currentUser?.username || 'A').charAt(0).toUpperCase()}
+                        </button>
+                    </header>
+                )}
+
                 {activeSection !== 'Overview' && (
-                    <header className="bg-white/90 backdrop-blur-md border-b border-slate-200/60 px-5 py-3 flex items-center justify-between sticky top-0 z-40 shrink-0">
+                    <header className="bg-white/90 backdrop-blur-md border-b border-slate-200/60 px-3 sm:px-5 py-3 flex items-center justify-between gap-2 sticky top-0 z-40 shrink-0">
                         <div className="flex items-center gap-3">
                             <button onClick={() => setShowMobileSidebar(true)}
                                 className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 hover:bg-slate-100 lg:hidden transition-all">
@@ -3878,13 +3900,13 @@ const AllMembersTable = ({
                 </div>
                 
                 {/* Filters & Actions */}
-                <div className="flex items-center gap-3 w-full xl:w-auto">
-                    <div className="flex bg-white p-1.5 rounded-2xl border border-slate-100 shadow-sm flex-1 xl:flex-none">
+                <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+                    <div className="flex flex-wrap sm:flex-nowrap bg-white p-1.5 rounded-2xl border border-slate-100 shadow-sm flex-1 min-w-0 xl:flex-none overflow-x-auto">
                         {['ALL', 'Retailer', 'Distributor', 'Super Dist.'].map(f => (
                             <button 
                                 key={f} 
                                 onClick={() => setMemberRoleFilter(f)}
-                                className={`flex-1 px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap
+                                className={`flex-1 px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl text-[10px] font-black uppercase tracking-wider sm:tracking-widest transition-all whitespace-nowrap
                                     ${memberRoleFilter === f 
                                         ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-100' 
                                         : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}
@@ -3899,7 +3921,7 @@ const AllMembersTable = ({
                             setMemberFormData({ ...memberFormData, role: 'RETAILER' });
                             setShowAddMemberModal(true);
                         }}
-                        className="bg-slate-900 hover:bg-indigo-600 text-white h-[60px] px-8 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 transition-all active:scale-95 flex items-center justify-center gap-3 shrink-0">
+                        className="bg-slate-900 hover:bg-indigo-600 text-white h-[48px] sm:h-[60px] px-4 sm:px-8 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 transition-all active:scale-95 flex items-center justify-center gap-2 sm:gap-3 shrink-0">
                         <Plus size={18} /> <span className="hidden sm:inline">Add Member</span>
                     </button>
                 </div>
@@ -3951,17 +3973,17 @@ const AllMembersTable = ({
                             key={m.id || m.username}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="bg-white rounded-[2rem] border border-slate-100 py-8 px-6 shadow-sm hover:shadow-[0_20px_40px_rgb(0,0,0,0.06)] transition-all flex flex-col lg:flex-row lg:items-center gap-8 group"
+                            className="bg-white rounded-2xl sm:rounded-[2rem] border border-slate-100 py-5 px-4 sm:py-8 sm:px-6 shadow-sm hover:shadow-[0_20px_40px_rgb(0,0,0,0.06)] transition-all flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8 group"
                         >
                             {/* User Name & Info */}
-                            <div className="flex items-center gap-4 min-w-[240px] shrink-0">
+                            <div className="flex items-center gap-4 min-w-0 lg:min-w-[240px] shrink-0">
                                 <div className="w-12 h-12 rounded-xl flex items-center justify-center text-white text-lg font-black shadow-inner shrink-0"
                                     style={{ background: `linear-gradient(135deg, ${m.typeColor}, ${m.typeColor}dd)` }}>
                                     {(m.name || m.username || 'M').charAt(0).toUpperCase()}
                                 </div>
-                                <div className="truncate">
+                                <div className="min-w-0 flex-1">
                                     <h3 className="text-sm font-black text-slate-800 tracking-tight truncate">{m.name || m.username}</h3>
-                                    <div className="flex items-center gap-2 mt-1">
+                                    <div className="flex flex-wrap items-center gap-2 mt-1">
                                         <span className="text-[10px] font-bold text-slate-400 font-mono tracking-tighter bg-slate-50 px-1.5 py-0.5 rounded">@{m.username}</span>
                                         <span className="text-[9px] font-black uppercase" style={{ color: m.typeColor }}>{m.memberType}</span>
                                     </div>
@@ -3969,7 +3991,7 @@ const AllMembersTable = ({
                             </div>
 
                             {/* User Contact */}
-                            <div className="w-[140px] shrink-0 lg:border-l lg:border-slate-50 lg:pl-4">
+                            <div className="w-full lg:w-[140px] shrink-0 lg:border-l lg:border-slate-50 lg:pl-4">
                                 <p className="text-[11px] font-bold text-slate-600 flex items-center gap-2">
                                     <Smartphone size={12} className="text-slate-300" />
                                     {m.mobile || '—'}
@@ -3984,22 +4006,22 @@ const AllMembersTable = ({
                             </div>
 
                             {/* User Shop Name */}
-                            <div className="w-[180px] shrink-0 lg:border-l lg:border-slate-50 lg:pl-4">
+                            <div className="w-full lg:w-[180px] shrink-0 lg:border-l lg:border-slate-50 lg:pl-4">
                                 <p className="text-[11px] font-black text-slate-600 truncate flex items-center gap-2">
-                                    <Home size={12} className="text-slate-300" />
-                                    {m.business_name || m.businessName || '—'}
+                                    <Home size={12} className="text-slate-300 shrink-0" />
+                                    <span className="truncate">{m.business_name || m.businessName || '—'}</span>
                                 </p>
                             </div>
 
                             {/* Available Balance */}
-                            <div className="w-[160px] shrink-0 text-right lg:border-l lg:border-slate-50 lg:pl-4">
+                            <div className="w-full lg:w-[160px] shrink-0 text-left lg:text-right lg:border-l lg:border-slate-50 lg:pl-4">
                                 <p className="text-lg font-black text-slate-900 tracking-tight">
                                     ₹{parseFloat((m.wallet?.balance || m.balance || '0').toString().replace(/,/g, '')).toLocaleString('en-IN')}
                                 </p>
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center justify-end gap-2 w-[120px] shrink-0 ml-auto xl:ml-0">
+                            <div className="flex items-center justify-end gap-2 w-full lg:w-[120px] shrink-0">
                                 <button onClick={() => handleOpenMap(m)} className="w-10 h-10 flex items-center justify-center bg-slate-50 hover:bg-amber-50 text-slate-400 hover:text-amber-600 rounded-xl transition-all" title="View Map">
                                     <MapPin size={18} />
                                 </button>

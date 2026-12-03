@@ -13,8 +13,9 @@ import {
     Building2, Receipt
 } from 'lucide-react';
 import AllServices from './AllServices';
+import ResponsiveChartContainer from '../../components/shared/ResponsiveChartContainer';
 import {
-    ResponsiveContainer, AreaChart, Area, XAxis, YAxis,
+    AreaChart, Area, XAxis, YAxis,
     CartesianGrid, Tooltip
 } from 'recharts';
 
@@ -82,7 +83,7 @@ const NewsCarousel = ({ banners = [], showDots = true }) => {
     }, [displayBanners.length]);
 
     return (
-        <div className="relative w-full h-[180px] md:h-[260px] lg:h-[300px] overflow-hidden rounded-[48px] shadow-sm border border-slate-100 bg-gradient-to-br from-white to-blue-50 group">
+        <div className="relative w-full h-[180px] md:h-[260px] lg:h-[300px] overflow-hidden rounded-3xl sm:rounded-[36px] lg:rounded-[48px] shadow-sm border border-slate-100 bg-gradient-to-br from-white to-blue-50 group">
             <AnimatePresence mode="wait">
                 <motion.div
                     key={idx}
@@ -90,7 +91,7 @@ const NewsCarousel = ({ banners = [], showDots = true }) => {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="w-full h-full flex items-center justify-center p-12"
+                    className="w-full h-full flex items-center justify-center p-6 sm:p-10 md:p-12"
                 >
                     <img
                         src={displayBanners[idx]}
@@ -238,73 +239,71 @@ const RetailerDashboard = () => {
                 <AllServices embedded={true} />
 
                 {/* Main Content Grid: Restored full-width alignment */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10">
 
                     {/* LEFT PANEL: Trends & Recent Activity */}
-                    <div className="lg:col-span-8 space-y-10">
+                    <div className="lg:col-span-8 min-w-0 space-y-6 sm:space-y-10">
 
                         {/* Transaction Trend Chart */}
-                        <div className="border border-slate-100 p-8 rounded-[48px] shadow-sm transition-colors duration-500" style={{ backgroundColor: 'var(--primary-color-10)' }}>
-                            <div className="flex justify-between items-center mb-8">
-                                <div className="space-y-1">
-                                    <h3 className="text-xl font-black tracking-tight text-slate-800">Volume Trend</h3>
-                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">{selectedPeriod} Performance Analysis</p>
+                        <div className="border border-slate-100 p-4 sm:p-6 md:p-8 rounded-3xl sm:rounded-[36px] lg:rounded-[48px] shadow-sm transition-colors duration-500 min-w-0" style={{ backgroundColor: 'var(--primary-color-10)' }}>
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-5 sm:mb-8">
+                                <div className="space-y-1 min-w-0">
+                                    <h3 className="text-lg sm:text-xl font-black tracking-tight text-slate-800">Volume Trend</h3>
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] sm:tracking-[0.3em] truncate">{selectedPeriod} Performance Analysis</p>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 shrink-0">
                                     <div className="w-2 h-2 rounded-full bg-blue-500" />
                                     <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Revenue</span>
                                 </div>
                             </div>
-                            <div className="h-[220px] w-full">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart
-                                        data={transactions.length > 0 ? transactions.slice(0, 15).reverse().map(t => ({
-                                            t: new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                                            v: parseFloat(t.amount || 0)
-                                        })) : liveData}
-                                    >
-                                        <defs>
-                                            <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
-                                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                        <XAxis dataKey="t" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 800, fill: '#94a3b8' }} />
-                                        <YAxis hide />
-                                        <Tooltip content={<CustomTooltip />} />
-                                        <Area type="monotone" dataKey="v" stroke="#3b82f6" strokeWidth={4} fillOpacity={1} fill="url(#colorRev)" />
-                                    </AreaChart>
-                                </ResponsiveContainer>
-                            </div>
+                            <ResponsiveChartContainer className="h-[220px]" minHeight={220}>
+                                <AreaChart
+                                    data={transactions.length > 0 ? transactions.slice(0, 15).reverse().map(t => ({
+                                        t: new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                                        v: parseFloat(t.amount || 0)
+                                    })) : liveData}
+                                >
+                                    <defs>
+                                        <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
+                                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                    <XAxis dataKey="t" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 800, fill: '#94a3b8' }} />
+                                    <YAxis hide />
+                                    <Tooltip content={<CustomTooltip />} />
+                                    <Area type="monotone" dataKey="v" stroke="#3b82f6" strokeWidth={4} fillOpacity={1} fill="url(#colorRev)" />
+                                </AreaChart>
+                            </ResponsiveChartContainer>
                         </div>
 
                         {/* Recent Transactions List */}
-                        <div className="bg-white border border-slate-100 p-8 rounded-[48px] shadow-sm">
-                            <div className="flex justify-between items-center mb-8">
-                                <div className="space-y-1">
-                                    <h3 className="text-xl font-black tracking-tight text-slate-800">Recent Transactions</h3>
-                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">Live Feed from Web Terminal</p>
+                        <div className="bg-white border border-slate-100 p-4 sm:p-6 md:p-8 rounded-3xl sm:rounded-[36px] lg:rounded-[48px] shadow-sm min-w-0">
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-5 sm:mb-8">
+                                <div className="space-y-1 min-w-0">
+                                    <h3 className="text-lg sm:text-xl font-black tracking-tight text-slate-800">Recent Transactions</h3>
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] sm:tracking-[0.3em] truncate">Live Feed from Web Terminal</p>
                                 </div>
                                 <Badge color="blue">Live Feed</Badge>
                             </div>
 
-                            <div className="space-y-4">
+                            <div className="space-y-3 sm:space-y-4">
                                 {transactions.length > 0 ? transactions.slice(0, 8).map((tx, idx) => (
-                                    <div key={idx} className="flex items-center justify-between p-4 hover:bg-slate-50 rounded-3xl transition-colors border border-transparent hover:border-slate-100">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 rounded-2xl bg-slate-100 flex items-center justify-center text-lg">
+                                    <div key={idx} className="flex items-center justify-between gap-3 p-3 sm:p-4 hover:bg-slate-50 rounded-2xl sm:rounded-3xl transition-colors border border-transparent hover:border-slate-100 min-w-0">
+                                        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                                            <div className="w-10 h-10 rounded-2xl bg-slate-100 flex items-center justify-center text-lg shrink-0">
                                                 {tx.service?.includes('AEPS') ? '🏦' : tx.service?.includes('RECHARGE') ? '📱' : '💸'}
                                             </div>
-                                            <div>
-                                                <p className="text-xs font-black text-slate-800 uppercase tracking-tight">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-xs font-black text-slate-800 uppercase tracking-tight truncate">
                                                     {tx.service?.replace(/_/g, ' ')}
                                                     <span className="ml-2 text-blue-600 opacity-60">#{tx.number || tx.operator || tx.id?.toString().slice(-4)}</span>
                                                 </p>
-                                                <p className="text-[9px] font-bold text-slate-400 tracking-widest uppercase">{new Date(tx.created_at).toLocaleDateString()} • {new Date(tx.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                                                <p className="text-[9px] font-bold text-slate-400 tracking-wider sm:tracking-widest uppercase truncate">{new Date(tx.created_at).toLocaleDateString()} • {new Date(tx.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                                             </div>
                                         </div>
-                                        <div className="text-right">
+                                        <div className="text-right shrink-0">
                                             <p className="text-sm font-black tracking-tighter text-slate-800">₹{parseFloat(tx.amount || 0).toLocaleString('en-IN')}</p>
                                             <span className={`text-[8px] font-black uppercase tracking-widest ${tx.status === 'SUCCESS' ? 'text-emerald-500' : 'text-rose-500'}`}>{tx.status}</span>
                                         </div>
@@ -320,21 +319,21 @@ const RetailerDashboard = () => {
                     </div>
 
                     {/* RIGHT PANEL: Transactions & Payments */}
-                    <div className="lg:col-span-4 space-y-10">
+                    <div className="lg:col-span-4 min-w-0 space-y-6 sm:space-y-10">
                         <motion.div
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
-                            className="bg-white border border-slate-100 p-8 rounded-[48px] shadow-xl shadow-slate-200/50 relative overflow-hidden group"
+                            className="bg-white border border-slate-100 p-4 sm:p-6 md:p-8 rounded-3xl sm:rounded-[36px] lg:rounded-[48px] shadow-xl shadow-slate-200/50 relative overflow-hidden group"
                         >
                             <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-blue-50 rounded-full blur-[80px] opacity-50 transition-transform group-hover:scale-125 duration-700" />
 
                             <div className="relative z-10">
-                                <div className="flex flex-col gap-6 mb-8">
+                                <div className="flex flex-col gap-4 sm:gap-6 mb-6 sm:mb-8">
                                     <div className="space-y-1">
-                                        <h3 className="text-xl font-black tracking-tight text-slate-800">Transactions</h3>
-                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">Financial Overview</p>
+                                        <h3 className="text-lg sm:text-xl font-black tracking-tight text-slate-800">Transactions</h3>
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] sm:tracking-[0.3em]">Financial Overview</p>
                                     </div>
-                                    <div className="flex gap-1 p-1 bg-slate-50 rounded-xl border border-slate-100 self-start">
+                                    <div className="flex flex-wrap gap-1 p-1 bg-slate-50 rounded-xl border border-slate-100 self-start max-w-full">
                                         {['Daily', 'Weekly', 'Monthly'].map((period) => (
                                             <button
                                                 key={period}

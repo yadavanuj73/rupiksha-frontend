@@ -1228,7 +1228,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                             </div>
                                         ) : (
                                             /* Quick Popular Banks Chips Grid (Dark Black Font, Filling Area) */
-                                            <div className="grid grid-cols-5 sm:grid-cols-5 gap-1.5 pt-1">
+                                            <div className="grid grid-cols-3 min-[380px]:grid-cols-5 gap-1.5 pt-1">
                                                 {POPULAR_BANKS.map(pb => {
                                                     const isSelected = formData.bankIin === pb.iin || formData.bankName.toLowerCase().includes(pb.short.toLowerCase());
                                                     return (

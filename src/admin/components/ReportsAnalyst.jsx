@@ -31,7 +31,7 @@ const ReportsAnalyst = () => {
             });
             const data = await res.json();
             if (data.success) {
-                setMerchants(data.merchants);
+                setMerchants(Array.isArray(data.merchants) ? data.merchants : []);
             }
         } catch (e) {
             console.error("Failed to fetch reports", e);
@@ -64,13 +64,13 @@ const ReportsAnalyst = () => {
         <div className="p-4 md:p-8 space-y-8 animate-in fade-in duration-500">
             {/* Simple Inline Controls */}
             <div className="bg-white border-2 border-slate-100 rounded-[2rem] p-4 flex flex-wrap items-center gap-4 shadow-sm">
-                <div className="flex-1 min-w-[200px] flex items-center gap-4">
-                    <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-2xl border border-slate-100">
+                <div className="flex-1 min-w-0 flex flex-wrap items-center gap-3 sm:gap-4">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-slate-50 p-1 rounded-2xl border border-slate-100">
                         {['day', 'week', 'month', 'year'].map(tf => (
                             <button
                                 key={tf}
                                 onClick={() => setTimeframe(tf)}
-                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                                className={`px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
                                     timeframe === tf 
                                     ? 'bg-[#0f172a] text-white shadow-md' 
                                     : 'text-slate-400 hover:bg-white hover:shadow-sm'

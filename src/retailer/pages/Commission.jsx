@@ -417,7 +417,7 @@ export default function RetailerCommission() {
 
                         {/* Slabs Grid */}
                         {activePlan && activePlan.slabs && activePlan.slabs.length > 0 ? (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
+                            <div className="grid grid-cols-1 min-[350px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
                                 {activePlan.slabs.map((slab, i) => (
                                     <motion.div
                                         key={slab.id || i}
@@ -443,7 +443,7 @@ export default function RetailerCommission() {
                             </div>
                         ) : (
                             /* Default Fallback Free Plan Slabs */
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
+                            <div className="grid grid-cols-1 min-[350px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
                                 {[
                                     { range: '₹500 - ₹999', comm: '+₹2.00' },
                                     { range: '₹1,000 - ₹1,499', comm: '+₹2.20' },
