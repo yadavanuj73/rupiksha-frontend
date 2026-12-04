@@ -47,42 +47,44 @@ Ab humein alag se koi config file banane ki zaroorat nahi hai (v4 ka naya featur
 }
 
 /* ── GLOBAL MOBILE FIXES ── */
-html {
-  overflow-x: clip;
-  max-width: 100%;
-  /* 'hidden' breaks position:sticky — use 'clip' instead */
-  -webkit-text-size-adjust: 100%;
-  /* Prevent font scaling on orientation change in iOS */
-}
-
 :root {
   --brand-color: #0be9f1;
   --brand-color-rgb: 11, 233, 241;
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  max-width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  font-weight: 700;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: clip;
-}
+@layer base {
+  html {
+    overflow-x: clip;
+    max-width: 100%;
+    /* 'hidden' breaks position:sticky — use 'clip' instead */
+    -webkit-text-size-adjust: 100%;
+    /* Prevent font scaling on orientation change in iOS */
+  }
 
-/* ── PREVENT HORIZONTAL OVERFLOW GLOBALLY ── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+  body {
+    margin: 0;
+    min-width: 320px;
+    max-width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-weight: 700;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
 
-/* Ensure images and videos are responsive by default */
-img, video {
-  max-width: 100%;
-  height: auto;
+  /* Prevent horizontal overflow globally */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Ensure images and videos stay responsive without overriding Tailwind h-* utilities */
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
 }
 
 /* ── SCROLLBAR UTILITIES ── */

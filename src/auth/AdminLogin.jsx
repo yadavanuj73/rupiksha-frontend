@@ -312,7 +312,7 @@ const AdminLogin = () => {
     const timerFmt = `${String(Math.floor(timer / 60)).padStart(2, '0')}:${String(timer % 60).padStart(2, '0')}`;
 
     return (
-        <div className="relative min-h-dvh md:h-dvh w-full bg-[#FAF9F6] overflow-x-clip md:overflow-hidden font-outfit">
+        <div className="relative min-h-dvh w-full bg-[#FAF9F6] overflow-x-clip font-outfit">
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
                 .font-outfit {
@@ -397,9 +397,9 @@ const AdminLogin = () => {
             </header>
 
             {/* Split Page columns wrapper */}
-            <div className="w-full flex flex-col md:flex-row min-h-[calc(100dvh-64px)] md:h-dvh md:overflow-hidden">
+            <div className="w-full flex flex-col md:flex-row min-h-[calc(100dvh-64px)] md:min-h-dvh">
                 {/* Left Section (Login & Controls) */}
-                <div className="w-full md:w-1/2 md:h-full bg-[#FAF9F6] relative flex flex-col justify-between p-4 sm:p-6 md:p-12 pt-4 md:pt-24 z-10 overflow-y-auto md:overflow-hidden">
+                <div className="w-full md:w-1/2 bg-[#FAF9F6] relative flex flex-col justify-between p-4 sm:p-6 md:px-10 md:pb-6 md:pt-20 z-10 overflow-x-clip">
                     {/* Background Orbits */}
                     <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
                         <div className="absolute top-[20%] left-[10%] w-[380px] h-[380px] bg-emerald-500/[0.04] rounded-full blur-[70px]" />
@@ -411,7 +411,7 @@ const AdminLogin = () => {
                     </div>
 
                     <div className="flex-1 flex flex-col items-center justify-center relative py-4">
-                        <div className="w-full max-w-[390px] z-10 relative space-y-6">
+                        <div className="w-full max-w-[390px] z-10 relative space-y-4 sm:space-y-6">
                             <div className="text-center space-y-1">
                                 <span className="text-[9px] font-black uppercase tracking-[0.25em] text-slate-400/80 block">Welcome Back!</span>
                                 <h2 className="text-3xl md:text-4xl font-black tracking-tight text-slate-800 italic" style={{ color: brandColor }}>
@@ -632,7 +632,7 @@ const AdminLogin = () => {
                 </div>
 
                 {/* Right Section (Futuristic Administration Display) */}
-                <div className="hidden md:flex md:w-1/2 h-full bg-[#021612] relative flex-col justify-between p-6 md:p-12 pt-24 z-10 overflow-hidden">
+                <div className="hidden md:flex md:w-1/2 md:min-h-dvh bg-[#021612] relative flex-col justify-between p-6 md:p-10 md:pt-20 z-10 overflow-hidden">
                     {/* Background Glows */}
                     <div className="absolute inset-0 pointer-events-none">
                         <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[120px]" />
