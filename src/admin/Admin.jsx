@@ -2863,6 +2863,7 @@ const Admin = () => {
     ];
 
     const MEMBERS_SUB_ITEMS = [
+        { id: 'AllMembers', label: 'All Members', icon: Users },
         { id: 'Members-Retailer', label: 'Retailer', icon: User },
         { id: 'Members-Distributor', label: 'Distributor', icon: Building2 },
         { id: 'Members-SuperDistributor', label: 'Super Distributor', icon: Crown },
@@ -3087,8 +3088,16 @@ const Admin = () => {
                                                             if (!isExpanded) {
                                                                 setSidebarExpanded(true);
                                                                 setMembersDropdownOpen(true);
+                                                                if (!isMembersActive) {
+                                                                    setActiveSectionPersisted('AllMembers');
+                                                                }
                                                             } else {
-                                                                setMembersDropdownOpen(prev => !prev);
+                                                                if (!isMembersActive) {
+                                                                    setMembersDropdownOpen(true);
+                                                                    setActiveSectionPersisted('AllMembers');
+                                                                } else {
+                                                                    setMembersDropdownOpen(prev => !prev);
+                                                                }
                                                             }
                                                         }}
                                                         className={`w-full flex items-center rounded-2xl transition-all duration-200 cursor-pointer ${
@@ -3609,7 +3618,7 @@ const Admin = () => {
                                     <>
                                         <button
                                             type="button"
-                                            onClick={() => setActiveSectionPersisted('Members-Retailer')}
+                                            onClick={() => setActiveSectionPersisted('AllMembers')}
                                             className="text-[9px] font-black text-slate-400 hover:text-indigo-600 uppercase tracking-widest hidden sm:block transition-colors cursor-pointer"
                                         >
                                             Members
