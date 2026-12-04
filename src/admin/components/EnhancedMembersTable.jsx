@@ -154,12 +154,17 @@ export const resolveMemberOwner = (member, allMembers = []) => {
 };
 
 /* ─── main component ─── */
-const EnhancedMembersTable = () => {
+const EnhancedMembersTable = ({ initialRoleFilter = 'ALL' }) => {
     const [members, setMembers]             = useState([]);
     const [loading, setLoading]             = useState(true);
     const [search, setSearch]               = useState('');
-    const [roleFilter, setRoleFilter]       = useState('ALL');
+    const [roleFilter, setRoleFilter]       = useState(initialRoleFilter || 'ALL');
     const [page, setPage]                   = useState(0);
+
+    useEffect(() => {
+        setRoleFilter(initialRoleFilter || 'ALL');
+        setPage(0);
+    }, [initialRoleFilter]);
     const [selectedMember, setSelectedMember] = useState(null);
     const [showDetailModal, setShowDetailModal]   = useState(false);
     const [showServiceModal, setShowServiceModal] = useState(false);

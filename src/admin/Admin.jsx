@@ -26,6 +26,7 @@ import WalletManager from './components/WalletManager';
 import Overview from './components/Overview';
 import rupikshaNewLogo from '../assets/logo rupiksha transprent.png';
 import EnhancedMembersTable from './components/EnhancedMembersTable';
+import PayoutBeneficiaryApprovalView from './components/PayoutBeneficiaryApprovalView';
 import UserMapping from './components/UserMapping';
 import CommissionManagement from './components/CommissionManagement';
 import PayoutChargeManagement from './components/PayoutChargeManagement';
@@ -107,6 +108,12 @@ const Admin = () => {
     useEffect(() => {
         if (activeSection === 'Commission' || activeSection.startsWith('Commission-')) {
             setCommissionDropdownOpen(true);
+        }
+    }, [activeSection]);
+    const [membersDropdownOpen, setMembersDropdownOpen] = useState(() => initialSection === 'AllMembers' || initialSection.startsWith('Members-'));
+    useEffect(() => {
+        if (activeSection === 'AllMembers' || activeSection.startsWith('Members-')) {
+            setMembersDropdownOpen(true);
         }
     }, [activeSection]);
     const [expandedSA, setExpandedSA] = useState(null); // ID of expanded SUPER_DISTRIBUTOR row
@@ -2848,7 +2855,17 @@ const Admin = () => {
 
     const ANALYTICS_NAV = [
         { id: 'Dashboard', icon: Activity, label: 'Dashboard' },
-        { id: 'ReportsAnalyst', icon: BarChart3, label: 'Analytics' },
+        { id: 'ReportsAnalyst', icon: BarChart3, label: 'Live Monitor' },
+        { id: 'Members-Manager', icon: Users, label: 'Members', isDropdown: true },
+        ...((currentUser?.role === 'ADMIN' || isAdminUser) ? [
+            { id: 'PayoutBeneficiaryApproval', icon: Building2, label: 'Payout Bank Beneficiary Approval' },
+        ] : []),
+    ];
+
+    const MEMBERS_SUB_ITEMS = [
+        { id: 'Members-Retailer', label: 'Retailer', icon: User },
+        { id: 'Members-Distributor', label: 'Distributor', icon: Building2 },
+        { id: 'Members-SuperDistributor', label: 'Super Distributor', icon: Crown },
     ];
 
     const OPERATIONS_NAV = [
@@ -2904,7 +2921,6 @@ const Admin = () => {
     })();
 
     const MANAGEMENT_NAV = [
-        { id: 'AllMembers', icon: Users, label: 'Members' },
         { id: 'UserMapping', icon: Network, label: 'User Mapping' },
         { id: 'EmployeeManager', icon: ShieldCheck, label: 'Employee Mgr' },
         { id: 'Landing Content', icon: FileText, label: 'Landing CMS' },
@@ -2971,6 +2987,8 @@ const Admin = () => {
         || (activeSection === 'Commission-Manager' ? 'Commission Plan' : null)
         || TRANSACTIONS_SUB_ITEMS.find(t => t.id === activeSection)?.label
         || (activeSection === 'Transactions-Manager' ? 'Transactions' : null)
+        || MEMBERS_SUB_ITEMS.find(m => m.id === activeSection)?.label
+        || (activeSection === 'AllMembers' ? 'All Members' : null)
         || ANALYTICS_NAV.find(n => n.id === activeSection)?.label
         || OPERATIONS_NAV.find(n => n.id === activeSection)?.label
         || MANAGEMENT_NAV.find(n => n.id === activeSection)?.label
@@ -3059,15 +3077,100 @@ const Admin = () => {
                                         <p className="text-[10px] font-black text-[#94a3b8] uppercase tracking-[0.2em] mb-4 ml-3 transition-all duration-300">Analytics</p>
                                     )}
                                     {ANALYTICS_NAV.map(item => {
+                                        if (item.isDropdown && item.id === 'Members-Manager') {
+                                            const isMembersActive = activeSection === 'AllMembers' || activeSection.startsWith('Members-');
+                                            return (
+                                                <div key={item.id} className="space-y-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (!isExpanded) {
+                                                                setSidebarExpanded(true);
+                                                                setMembersDropdownOpen(true);
+                                                            } else {
+                                                                setMembersDropdownOpen(prev => !prev);
+                                                            }
+                                                        }}
+                                                        className={`w-full flex items-center rounded-2xl transition-all duration-200 cursor-pointer ${
+                                                            isExpanded ? 'justify-between px-3 py-2.5' : 'justify-center p-2.5'
+                                                        } ${
+                                                            isMembersActive
+                                                                ? 'bg-[#fcfcf7] border shadow-sm border-[#f1f5f9]'
+                                                                : 'hover:bg-slate-50'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center gap-4 min-w-0">
+                                                            <item.icon size={18} className={`shrink-0 ${isMembersActive ? 'text-[#18181b]' : 'text-[#94a3b8]'}`} />
+                                                            {isExpanded && (
+                                                                <span className={`text-[14px] font-bold text-left leading-snug ${isMembersActive ? 'text-[#18181b]' : 'text-[#64748b]'}`}>
+                                                                    {item.label}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {isExpanded && (
+                                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                                <ChevronDown
+                                                                    size={14}
+                                                                    className={`text-slate-400 transition-transform duration-200 ${
+                                                                        membersDropdownOpen ? 'rotate-180' : ''
+                                                                    }`}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </button>
+
+                                                    <AnimatePresence>
+                                                        {isExpanded && membersDropdownOpen && (
+                                                            <motion.div
+                                                                initial={{ opacity: 0, height: 0 }}
+                                                                animate={{ opacity: 1, height: 'auto' }}
+                                                                exit={{ opacity: 0, height: 0 }}
+                                                                transition={{ duration: 0.2 }}
+                                                                className="overflow-hidden pl-2 pr-1 py-1 space-y-0.5 border-l-2 border-slate-200/70 ml-4.5 my-1"
+                                                            >
+                                                                {MEMBERS_SUB_ITEMS.map(sub => {
+                                                                    const isSubActive = activeSection === sub.id;
+                                                                    return (
+                                                                        <button
+                                                                            key={sub.id}
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setActiveSectionPersisted(sub.id);
+                                                                                setShowMobileSidebar(false);
+                                                                                setSidebarExpanded(false);
+                                                                            }}
+                                                                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition-all cursor-pointer ${
+                                                                                isSubActive
+                                                                                    ? 'bg-[#fcfcf7] border shadow-sm border-[#e2e8f0] text-[#18181b] font-black'
+                                                                                    : 'text-[#64748b] hover:text-[#18181b] hover:bg-slate-50 font-bold'
+                                                                            }`}
+                                                                        >
+                                                                            <div className="flex items-center gap-2.5 truncate">
+                                                                                <sub.icon
+                                                                                    size={13}
+                                                                                    className={isSubActive ? 'text-indigo-600 shrink-0' : 'text-slate-400 shrink-0'}
+                                                                                />
+                                                                                <span className="text-[11.5px] truncate">{sub.label}</span>
+                                                                            </div>
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
+                                                </div>
+                                            );
+                                        }
+
                                         const isActive = activeSection === item.id;
                                         return (
                                             <button key={item.id}
                                                 onClick={() => { setActiveSectionPersisted(item.id); setShowMobileSidebar(false); setSidebarExpanded(false); }}
-                                                className={`w-full flex items-center rounded-2xl transition-all duration-200 ${isExpanded ? 'justify-between px-3 py-2.5' : 'justify-center p-2.5'} ${isActive ? 'bg-[#fcfcf7] border shadow-sm border-[#f1f5f9]' : 'hover:bg-slate-50'}`}>
-                                                <div className="flex items-center gap-4">
-                                                     <item.icon size={18} className={isActive ? 'text-[#18181b]' : 'text-[#94a3b8]'} />
+                                                className={`w-full flex items-center rounded-2xl transition-all duration-200 cursor-pointer ${isExpanded ? 'justify-between px-3 py-2.5' : 'justify-center p-2.5'} ${isActive ? 'bg-[#fcfcf7] border shadow-sm border-[#f1f5f9]' : 'hover:bg-slate-50'}`}>
+                                                <div className="flex items-center gap-4 min-w-0">
+                                                     <item.icon size={18} className={`shrink-0 ${isActive ? 'text-[#18181b]' : 'text-[#94a3b8]'}`} />
                                                      {isExpanded && (
-                                                         <span className={`text-[14px] font-bold ${isActive ? 'text-[#18181b]' : 'text-[#64748b]'}`}>{item.label}</span>
+                                                         <span className={`text-[14px] font-bold text-left leading-snug ${isActive ? 'text-[#18181b]' : 'text-[#64748b]'}`}>{item.label}</span>
                                                      )}
                                                 </div>
                                             </button>
@@ -3502,6 +3605,18 @@ const Admin = () => {
                                         <ChevronRight size={11} className="text-slate-300 hidden sm:block" />
                                     </>
                                 )}
+                                {(activeSection.startsWith('Members-') || activeSection === 'AllMembers') && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveSectionPersisted('Members-Retailer')}
+                                            className="text-[9px] font-black text-slate-400 hover:text-indigo-600 uppercase tracking-widest hidden sm:block transition-colors cursor-pointer"
+                                        >
+                                            Members
+                                        </button>
+                                        <ChevronRight size={11} className="text-slate-300 hidden sm:block" />
+                                    </>
+                                )}
                                 <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider">{activeLabel}</span>
                             </div>
                         </div>
@@ -3562,7 +3677,7 @@ const Admin = () => {
                         )}
                     </AnimatePresence>
 
-                    <div className={['Overview', 'ReportsAnalyst', 'AllMembers', 'UserMapping'].includes(activeSection) ? 'w-full space-y-5 px-4 md:px-8' : 'max-w-full lg:max-w-[1800px] mx-auto space-y-5 px-4 md:px-6'}>
+                    <div className={['Overview', 'ReportsAnalyst', 'AllMembers', 'Members-Retailer', 'Members-Distributor', 'Members-SuperDistributor', 'PayoutBeneficiaryApproval', 'UserMapping'].includes(activeSection) ? 'w-full space-y-5 px-4 md:px-8' : 'max-w-full lg:max-w-[1800px] mx-auto space-y-5 px-4 md:px-6'}>
 
                         {/* ── Permission gate for employee users ── */}
                         {isEmployee && !EMPLOYEE_ALLOWED_SECTIONS.includes(activeSection) ? (
@@ -3642,9 +3757,28 @@ const Admin = () => {
                                     )
                                 )}
 
-                                {/* All Members — merged Retailers + Distributors + SuperDistributors */}
-                                {activeSection === 'AllMembers' && (
-                                    <EnhancedMembersTable />
+                                {/* Members — merged Retailers + Distributors + SuperDistributors with direct category filter */}
+                                {(activeSection === 'AllMembers' || activeSection.startsWith('Members-')) && (
+                                    <EnhancedMembersTable
+                                        initialRoleFilter={
+                                            activeSection === 'Members-Retailer'
+                                                ? 'RETAILER'
+                                                : activeSection === 'Members-Distributor'
+                                                    ? 'DISTRIBUTOR'
+                                                    : activeSection === 'Members-SuperDistributor'
+                                                        ? 'SUPER_DISTRIBUTOR'
+                                                        : 'ALL'
+                                        }
+                                    />
+                                )}
+
+                                {/* Payout Bank Beneficiary Approval */}
+                                {activeSection === 'PayoutBeneficiaryApproval' && (
+                                    (currentUser?.role === 'ADMIN' || isAdminUser) ? (
+                                        <PayoutBeneficiaryApprovalView variant="page" />
+                                    ) : (
+                                        <UnauthorizedAccess sectionName={activeLabel} />
+                                    )
                                 )}
 
                                 {/* User Mapping — Hierarchy Management */}
