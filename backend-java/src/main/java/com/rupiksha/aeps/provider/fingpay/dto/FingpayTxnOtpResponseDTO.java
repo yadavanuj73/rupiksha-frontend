@@ -22,4 +22,6 @@ public class FingpayTxnOtpResponseDTO {
     private Double transactionAmount;
     private String transactionStatus;
     private String transactionType;
+    private String resolvedBankIin;
+    private boolean uncertain;
 }

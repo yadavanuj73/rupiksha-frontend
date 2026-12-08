@@ -22,7 +22,8 @@ export default function AadhaarOtpModal({
     txnDetails = {},
     loading = false,
     error = '',
-    fpTransactionId = ''
+    fpTransactionId = '',
+    threshold = 4000
 }) {
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
     const [timer, setTimer] = useState(60);
@@ -137,6 +138,10 @@ export default function AadhaarOtpModal({
             setLocalError('Please enter complete 6-digit Aadhaar OTP.');
             return;
         }
+        if (!fpTransactionId) {
+            setLocalError('Waiting for OTP reference from Fingpay. Please wait or click Resend OTP.');
+            return;
+        }
         if (onVerifySuccess) {
             onVerifySuccess(fullOtp);
         }
@@ -179,11 +184,11 @@ export default function AadhaarOtpModal({
                                 Aadhaar OTP Verification
                             </h3>
                             <span className="px-2 py-0.5 bg-blue-100 border border-blue-300 text-blue-950 rounded-full text-[9px] font-black uppercase tracking-wider">
-                                &gt; ₹5,000 Mandate
+                                &gt; ₹{Number(threshold).toLocaleString('en-IN')} Mandate
                             </span>
                         </div>
                         <p className="text-[11px] text-slate-600 font-bold mt-0.5 leading-tight">
-                            NPCI requires customer Aadhaar OTP verification for transactions exceeding ₹5,000.
+                            An Aadhaar OTP will be received on the customer's Aadhaar-linked mobile number for AEPS 1 Cash Withdrawal above ₹{Number(threshold).toLocaleString('en-IN')}.
                         </p>
                     </div>
                 </div>
@@ -290,11 +295,11 @@ export default function AadhaarOtpModal({
                     <div className="space-y-2 pt-1">
                         <motion.button
                             type="submit"
-                            disabled={loading || otp.join('').length !== 6}
-                            whileHover={{ scale: (loading || otp.join('').length !== 6) ? 1 : 1.01 }}
-                            whileTap={{ scale: (loading || otp.join('').length !== 6) ? 1 : 0.98 }}
+                            disabled={loading || otp.join('').length !== 6 || !fpTransactionId}
+                            whileHover={{ scale: (loading || otp.join('').length !== 6 || !fpTransactionId) ? 1 : 1.01 }}
+                            whileTap={{ scale: (loading || otp.join('').length !== 6 || !fpTransactionId) ? 1 : 0.98 }}
                             className={`w-full py-3 px-4 rounded-2xl font-black uppercase tracking-wider text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-md ${
-                                otp.join('').length === 6 && !loading
+                                otp.join('').length === 6 && !loading && fpTransactionId
                                     ? 'bg-black hover:bg-slate-900 text-white shadow-black/20'
                                     : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
                             }`}

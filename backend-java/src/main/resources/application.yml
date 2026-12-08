@@ -229,6 +229,10 @@ aeps:
       encryption-key: ${LEVIN_AEPS_ENCRYPTION_KEY:}
     fingpay:
       base-url: ${FINGPAY_AEPS_BASE_URL:https://fingpayap.tapits.in}
+      cw-otp-threshold: ${FINGPAY_AEPS_CW_OTP_THRESHOLD:4000}
+      cw-otp-pending-timeout-seconds: ${FINGPAY_AEPS_CW_OTP_TIMEOUT_SECONDS:600}
+      cw-otp-rate-limit-window-seconds: ${FINGPAY_AEPS_CW_OTP_RATE_WINDOW_SECONDS:60}
+      cw-otp-rate-limit-max-requests: ${FINGPAY_AEPS_CW_OTP_RATE_MAX_REQUESTS:3}
 
 fingpay:
   base:

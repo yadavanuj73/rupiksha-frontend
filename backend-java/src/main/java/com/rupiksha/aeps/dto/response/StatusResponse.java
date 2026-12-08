@@ -3,6 +3,8 @@ package com.rupiksha.aeps.dto.response;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 @Data
 @Builder
 public class StatusResponse {
@@ -13,4 +15,5 @@ public class StatusResponse {
     private boolean ap2faDone;
     private String agentId;
     private String merchantId;
+    private BigDecimal cwOtpThreshold;
 }

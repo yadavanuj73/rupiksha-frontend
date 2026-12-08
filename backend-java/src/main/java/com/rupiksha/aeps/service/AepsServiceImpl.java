@@ -42,6 +42,11 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import com.rupiksha.aeps.provider.fingpay.entity.FingpayCwOtpRequest;
+import com.rupiksha.aeps.provider.fingpay.repository.FingpayCwOtpRequestRepository;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -49,6 +54,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -68,6 +74,7 @@ public class AepsServiceImpl implements AepsService {
     private final EkycTxnRepo ekycTxnRepo;
     private final ObjectMapper objectMapper;
     private final com.rupiksha.aeps.provider.fingpay.service.FingpayTxnOtpService fingpayTxnOtpService;
+    private final FingpayCwOtpRequestRepository fingpayCwOtpRequestRepository;
 
     @Autowired(required = false)
     private com.rupiksha.backend.service.Aeps2faChargeService aeps2faChargeService;
@@ -89,7 +96,8 @@ public class AepsServiceImpl implements AepsService {
             BiometricService biometricService,
             EkycTxnRepo ekycTxnRepo,
             ObjectMapper objectMapper,
-            com.rupiksha.aeps.provider.fingpay.service.FingpayTxnOtpService fingpayTxnOtpService
+            com.rupiksha.aeps.provider.fingpay.service.FingpayTxnOtpService fingpayTxnOtpService,
+            FingpayCwOtpRequestRepository fingpayCwOtpRequestRepository
     ) {
         this.providers = providers;
         this.aepsProperties = aepsProperties;
@@ -103,6 +111,7 @@ public class AepsServiceImpl implements AepsService {
         this.ekycTxnRepo = ekycTxnRepo;
         this.objectMapper = objectMapper;
         this.fingpayTxnOtpService = fingpayTxnOtpService;
+        this.fingpayCwOtpRequestRepository = fingpayCwOtpRequestRepository;
     }
 
     private boolean isFingpayOnboarded(com.rupiksha.backend.domain.User mainUser) {
@@ -277,6 +286,7 @@ public class AepsServiceImpl implements AepsService {
                         .ap2faDone(hasValidApSession)
                         .agentId(kyc.getOutlet() != null ? kyc.getOutlet().trim().toUpperCase() : (coreUser.getPartyCode() != null ? coreUser.getPartyCode().trim().toUpperCase() : ""))
                         .merchantId(kyc.getMerchantId() != null ? kyc.getMerchantId().trim().toUpperCase() : (kyc.getOutlet() != null ? kyc.getOutlet().trim().toUpperCase() : (coreUser.getPartyCode() != null ? coreUser.getPartyCode().trim().toUpperCase() : "")))
+                        .cwOtpThreshold(aepsProperties.getFingpayCwOtpThreshold())
                         .build();
             } else {
                 return StatusResponse.builder()
@@ -284,6 +294,7 @@ public class AepsServiceImpl implements AepsService {
                         .kycDone(false)
                         .aeps2faDone(false)
                         .ap2faDone(false)
+                        .cwOtpThreshold(aepsProperties.getFingpayCwOtpThreshold())
                         .build();
             }
         } else {
@@ -1320,15 +1331,103 @@ public class AepsServiceImpl implements AepsService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public com.rupiksha.aeps.dto.response.AepsTxnOtpResponse sendTxnOtp(com.rupiksha.aeps.dto.request.AepsTxnOtpRequest request, String mobile) {
-        log.info("Sending transaction OTP for mobile: {}, amount: {}, service: {}", mobile, request.getAmount(), request.getServiceType());
+        log.info("Initiating AEPS 1 CW OTP request for merchant: {}, amount: {}, service: {}", mobile, request.getAmount(), request.getServiceType());
         try {
+            // 1. Strict Scope Enforcement: AEPS 1 (fingpay) Cash Withdrawal (CW) ONLY
+            String reqProvider = (request.getProvider() != null && !request.getProvider().isBlank())
+                    ? request.getProvider().trim().toLowerCase()
+                    : aepsProperties.getActiveProvider().toLowerCase();
+            if (!"fingpay".equalsIgnoreCase(reqProvider)) {
+                return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
+                        .success(false)
+                        .message("Aadhaar OTP is only applicable for AEPS 1 (Fingpay) Cash Withdrawal.")
+                        .statusCode(10001L)
+                        .provider(reqProvider.toUpperCase())
+                        .build();
+            }
+
+            boolean isCashWithdrawal = "CASH_WITHDRAWAL".equalsIgnoreCase(request.getServiceType()) ||
+                    "CW".equalsIgnoreCase(request.getServiceType());
+            if (!isCashWithdrawal) {
+                return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
+                        .success(false)
+                        .message("Aadhaar OTP is strictly restricted to AEPS 1 Cash Withdrawal.")
+                        .statusCode(10001L)
+                        .provider("FINGPAY")
+                        .build();
+            }
+
+            // 2. Centralized Threshold Enforcement (transactionAmount > 4000)
+            BigDecimal threshold = aepsProperties.getFingpayCwOtpThreshold();
+            if (request.getAmount() == null || request.getAmount().compareTo(threshold) <= 0) {
+                return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
+                        .success(false)
+                        .message("Aadhaar OTP is only required for Cash Withdrawal amounts above ₹" + threshold.toPlainString() + ".")
+                        .statusCode(10001L)
+                        .provider("FINGPAY")
+                        .build();
+            }
+
+            // 3. Validate customer Aadhaar (12 digits) or VID (16 digits)
+            String cleanCustomerId = request.getAdhaarNumber() != null ? request.getAdhaarNumber().replaceAll("\\s+", "") : "";
+            if (!cleanCustomerId.matches("^\\d{12}$") && !cleanCustomerId.matches("^\\d{16}$")) {
+                return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
+                        .success(false)
+                        .message("Invalid customer Aadhaar (12 digits) or Virtual ID (16 digits).")
+                        .statusCode(10001L)
+                        .provider("FINGPAY")
+                        .build();
+            }
+
+            // 4. Authenticate & validate Retailer AEPS 1 status
             Optional<com.rupiksha.backend.domain.User> coreUserOpt = mainUserRepository.findByMobile(mobile)
                     .or(() -> mainUserRepository.findByUsername(mobile));
             if (coreUserOpt.isEmpty()) {
-                throw new AepsException("Merchant core profile not found for mobile: " + mobile);
+                throw new AepsException("Merchant core profile not found.");
             }
             com.rupiksha.backend.domain.User coreUser = coreUserOpt.get();
+            if (coreUser.getStatus() == null || !"ACTIVE".equalsIgnoreCase(coreUser.getStatus().name())) {
+                return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
+                        .success(false)
+                        .message("Merchant account is inactive or pending approval.")
+                        .statusCode(10001L)
+                        .provider("FINGPAY")
+                        .build();
+            }
+
+            if (!isFingpayOnboarded(coreUser) || !isFingpayKycCompleted(coreUser)) {
+                return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
+                        .success(false)
+                        .message("Merchant AEPS 1 onboarding or KYC is incomplete.")
+                        .statusCode(10001L)
+                        .provider("FINGPAY")
+                        .build();
+            }
+
+            // 5. Rate limit OTP generation per Retailer
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime windowStart = now.minusSeconds(aepsProperties.getFingpayCwOtpRateLimitWindowSeconds());
+            long recentCount = fingpayCwOtpRequestRepository.countByUserIdAndCreatedAtAfter(coreUser.getId(), windowStart);
+            if (recentCount >= aepsProperties.getFingpayCwOtpRateLimitMaxRequests()) {
+                log.warn("OTP rate limit exceeded for retailer userId={}", coreUser.getId());
+                return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
+                        .success(false)
+                        .message("Too many OTP requests. Please wait a minute before requesting another OTP.")
+                        .statusCode(10001L)
+                        .provider("FINGPAY")
+                        .build();
+            }
+
+            // 6. Invalidate any prior unused GENERATED OTP requests for this retailer
+            fingpayCwOtpRequestRepository.invalidatePendingByUserId(
+                    coreUser.getId(),
+                    FingpayCwOtpRequest.Status.GENERATED,
+                    FingpayCwOtpRequest.Status.INVALIDATED,
+                    now
+            );
+
             long uidLong = coreUser.getId().getMostSignificantBits() & Long.MAX_VALUE;
 
             Double lat = 28.6139;
@@ -1352,22 +1451,62 @@ public class AepsServiceImpl implements AepsService {
                 custMobile = mobile;
             }
 
+            String merchantTxnId = "FPOTP" + UUID.randomUUID().toString().replace("-", "").substring(0, 14).toUpperCase();
+            String resolvedIin = fingpayTxnOtpService.resolveBankIin(request.getBankName());
+            String customerIdHash = sha256Hex(cleanCustomerId);
+            String customerIdMasked = "XXXXXXXX" + cleanCustomerId.substring(cleanCustomerId.length() - 4);
+
+            // 7. Persist INITIATED OTP binding record
+            FingpayCwOtpRequest otpRecord = FingpayCwOtpRequest.builder()
+                    .userId(coreUser.getId())
+                    .merchantTxnId(merchantTxnId)
+                    .serviceType("CASH_WITHDRAWAL")
+                    .provider("fingpay")
+                    .amount(request.getAmount())
+                    .customerIdHash(customerIdHash)
+                    .customerIdMasked(customerIdMasked)
+                    .bankIin(resolvedIin)
+                    .status(FingpayCwOtpRequest.Status.INITIATED)
+                    .expiresAt(now.plusSeconds(aepsProperties.getFingpayCwOtpPendingTimeoutSeconds()))
+                    .createdAt(now)
+                    .updatedAt(now)
+                    .build();
+            otpRecord = fingpayCwOtpRequestRepository.save(otpRecord);
+
             com.rupiksha.aeps.provider.fingpay.dto.FingpayTxnOtpRequestDTO otpDto = com.rupiksha.aeps.provider.fingpay.dto.FingpayTxnOtpRequestDTO.builder()
                     .uid(uidLong)
-                    .serviceType(request.getServiceType())
-                    .transactionType("AADHAAR_PAY".equalsIgnoreCase(request.getServiceType()) || "AP".equalsIgnoreCase(request.getServiceType()) ? "MO" : "CO")
+                    .serviceType("CW")
+                    .transactionType("CO")
+                    .merchantTransactionId(merchantTxnId)
                     .mobileNumber(custMobile)
                     .latitude(lat)
                     .longitude(lng)
                     .requestRemarks(request.getRequestRemarks())
                     .paymentType("AEPS")
-                    .transactionAmount(request.getAmount() != null ? request.getAmount().doubleValue() : 0.0)
-                    .bankId(request.getBankName())
-                    .adhaarNumber(request.getAdhaarNumber())
+                    .transactionAmount(request.getAmount().doubleValue())
+                    .bankId(resolvedIin)
+                    .adhaarNumber(cleanCustomerId)
                     .deviceId(request.getDeviceId())
                     .build();
 
             com.rupiksha.aeps.provider.fingpay.dto.FingpayTxnOtpResponseDTO dtoResp = fingpayTxnOtpService.sendOtp(otpDto);
+
+            if (dtoResp.isStatus() && dtoResp.getFpTransactionId() != null && !dtoResp.getFpTransactionId().isBlank()) {
+                otpRecord.setFpTransactionId(dtoResp.getFpTransactionId().trim());
+                otpRecord.setStatus(FingpayCwOtpRequest.Status.GENERATED);
+                otpRecord.setResponseCode(dtoResp.getResponseCode());
+                otpRecord.setResponseMessage(truncateMsg(dtoResp.getMessage()));
+                fingpayCwOtpRequestRepository.save(otpRecord);
+            } else if (dtoResp.isUncertain()) {
+                otpRecord.setStatus(FingpayCwOtpRequest.Status.UNCERTAIN);
+                otpRecord.setResponseMessage(truncateMsg(dtoResp.getMessage()));
+                fingpayCwOtpRequestRepository.save(otpRecord);
+            } else {
+                otpRecord.setStatus(FingpayCwOtpRequest.Status.FAILED);
+                otpRecord.setResponseCode(dtoResp.getResponseCode());
+                otpRecord.setResponseMessage(truncateMsg(dtoResp.getMessage()));
+                fingpayCwOtpRequestRepository.save(otpRecord);
+            }
 
             return com.rupiksha.aeps.dto.response.AepsTxnOtpResponse.builder()
                     .success(dtoResp.isStatus())
@@ -1389,6 +1528,21 @@ public class AepsServiceImpl implements AepsService {
                     .provider("FINGPAY")
                     .build();
         }
+    }
+
+    private String sha256Hex(String input) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+        StringBuilder sb = new StringBuilder();
+        for (byte b : digest) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
+    }
+
+    private String truncateMsg(String msg) {
+        if (msg == null) return null;
+        return msg.length() > 250 ? msg.substring(0, 250) : msg;
     }
 
     /**

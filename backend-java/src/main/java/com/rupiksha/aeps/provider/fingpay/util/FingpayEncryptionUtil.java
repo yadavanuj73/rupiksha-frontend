@@ -2,6 +2,7 @@ package com.rupiksha.aeps.provider.fingpay.util;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -9,9 +10,12 @@ import org.springframework.stereotype.Component;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.PublicKey;
+import java.security.SecureRandom;
+import java.security.Security;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
 import java.time.LocalDateTime;
@@ -22,6 +26,14 @@ import java.util.Base64;
 @Slf4j
 public class FingpayEncryptionUtil {
 
+    private static final String BC_PROVIDER = "BC";
+
+    static {
+        if (Security.getProvider(BC_PROVIDER) == null) {
+            Security.addProvider(new BouncyCastleProvider());
+        }
+    }
+
     @Value("${fingpay.public.key.path}")
     private Resource certFile;
 
@@ -29,39 +41,38 @@ public class FingpayEncryptionUtil {
 
     @PostConstruct
     public void init() throws Exception {
-
-        CertificateFactory cf = CertificateFactory.getInstance("X.509");
-        Certificate cert = cf.generateCertificate(certFile.getInputStream());
-        publicKey = cert.getPublicKey();
-
-        log.info("✅ Fingpay Public Key Loaded Successfully");
+        try (InputStream is = certFile.getInputStream()) {
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            Certificate cert = cf.generateCertificate(is);
+            publicKey = cert.getPublicKey();
+            log.info("✅ Fingpay Public Key Loaded Successfully (algorithm={}, format={})",
+                    publicKey.getAlgorithm(), publicKey.getFormat());
+        }
     }
 
-    // ⭐ AES SESSION KEY GENERATE
-    public SecretKey generateSessionKey() throws Exception {
+    public PublicKey getPublicKey() {
+        return publicKey;
+    }
 
-        KeyGenerator kg = KeyGenerator.getInstance("AES");
-        kg.init(128);
+    // ⭐ AES SESSION KEY GENERATE (AES-128 using Bouncy Castle provider)
+    public SecretKey generateSessionKey() throws Exception {
+        KeyGenerator kg = KeyGenerator.getInstance("AES", BC_PROVIDER);
+        kg.init(128, new SecureRandom());
         return kg.generateKey();
     }
 
-    // ⭐ BODY ENCRYPTION (ECB MODE — REQUIRED FOR ONBOARDING)
+    // ⭐ BODY ENCRYPTION (AES/ECB/PKCS5Padding using Bouncy Castle provider)
     public String encryptBody(String json, SecretKey key) throws Exception {
-
-        Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
+        Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding", BC_PROVIDER);
         cipher.init(Cipher.ENCRYPT_MODE, key);
-
         byte[] encrypted = cipher.doFinal(json.getBytes(StandardCharsets.UTF_8));
-
         return Base64.getEncoder().encodeToString(encrypted);
     }
 
-    // ⭐ SESSION KEY ENCRYPTION USING FINGPAY PUBLIC KEY
+    // ⭐ SESSION KEY ENCRYPTION USING FINGPAY PUBLIC KEY (RSA/ECB/PKCS1Padding using Bouncy Castle provider)
     public String encryptSessionKey(SecretKey key) throws Exception {
-
-        Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
+        Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding", BC_PROVIDER);
         cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-
         return Base64.getEncoder()
                 .encodeToString(cipher.doFinal(key.getEncoded()));
     }

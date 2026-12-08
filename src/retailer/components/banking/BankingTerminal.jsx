@@ -188,11 +188,18 @@ export default function BankingTerminal({ provider, status, setStatus }) {
     const [receiptData, setReceiptData] = useState(null);
     const [show2faModal, setShow2faModal] = useState(false);
 
-    // Aadhaar OTP Verification State for Amount > ₹5,000 (Fingpay NPCI Mandate)
+    // Aadhaar OTP Verification State for Amount > ₹4,000 (AEPS 1 Cash Withdrawal only)
+    const cwOtpThreshold = Number(status?.cwOtpThreshold) || 4000;
     const [showOtpModal, setShowOtpModal] = useState(false);
     const [otpLoading, setOtpLoading] = useState(false);
     const [otpError, setOtpError] = useState('');
     const [txnOtpData, setTxnOtpData] = useState({ otp: '', fpTransactionId: '' });
+
+    // Invalidate pending OTP context whenever amount, customer, bank, or tab changes
+    useEffect(() => {
+        setTxnOtpData({ otp: '', fpTransactionId: '' });
+        setOtpError('');
+    }, [formData.amount, formData.aadhar, formData.bankIin, formData.mobile, activeTab]);
 
     // Fingpay Cash Deposit with OTP (CDO) Modal State
     const [showCdoModal, setShowCdoModal] = useState(false);
@@ -417,10 +424,11 @@ export default function BankingTerminal({ provider, status, setStatus }) {
         return null;
     };
 
-    // Trigger Aadhaar OTP generation for transactions > 5000 (Fingpay Cash Withdrawal & Aadhaar Pay)
+    // Trigger Aadhaar OTP generation for AEPS 1 (Fingpay) Cash Withdrawal > ₹4,000
     const triggerSendTxnOtp = async () => {
         setOtpLoading(true);
         setOtpError('');
+        setTxnOtpData({ otp: '', fpTransactionId: '' });
         try {
             const payload = {
                 amount: parseFloat(formData.amount),
@@ -429,17 +437,17 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                 adhaarNumber: formData.aadhar,
                 customerMobile: formData.mobile,
                 mobileNumber: formData.mobile,
-                requestRemarks: formData.remarks || (activeTab === 'CASH_WITHDRAWAL' ? 'Cash Withdrawal OTP request' : 'AadhaarPay OTP request'),
+                requestRemarks: formData.remarks || 'Cash Withdrawal OTP request',
                 latitude: location?.latitude || "28.6139",
                 longitude: location?.longitude || "77.2090",
                 deviceId: device ? (device.serial || device.dpID || '10068311') : '10068311',
                 provider: provider
             };
             const res = await aepsService.sendTxnOtp(payload);
-            if (res.success && res.data) {
+            if (res.success && res.data && res.data.fpTransactionId) {
                 setTxnOtpData(prev => ({
                     ...prev,
-                    fpTransactionId: res.data.fpTransactionId || res.data.merchantTxnId
+                    fpTransactionId: res.data.fpTransactionId
                 }));
             } else {
                 setOtpError(res.message || "Failed to generate Aadhaar OTP. Please check details or retry.");
@@ -635,8 +643,8 @@ export default function BankingTerminal({ provider, status, setStatus }) {
         }
 
 
-        // Check if Amount > 5000 for Cash Withdrawal or Aadhaar Pay (NPCI Mandate for Fingpay)
-        const isEligibleForOtp = isFingpay && (activeTab === 'CASH_WITHDRAWAL' || activeTab === 'AADHAAR_PAY') && parseFloat(formData.amount) > 5000;
+        // Check if Amount > ₹4,000 strictly for AEPS 1 (Fingpay) Cash Withdrawal
+        const isEligibleForOtp = isFingpay && activeTab === 'CASH_WITHDRAWAL' && parseFloat(formData.amount) > cwOtpThreshold;
         if (isEligibleForOtp) {
             setShowOtpModal(true);
             triggerSendTxnOtp();
@@ -657,6 +665,12 @@ export default function BankingTerminal({ provider, status, setStatus }) {
 
         if (!activeResult || !activeResult.pidXml) {
             setErrorMsg("Please scan customer fingerprint before submitting.");
+            return;
+        }
+
+        const requiresCwOtp = isFingpay && activeTab === 'CASH_WITHDRAWAL' && parseFloat(formData.amount) > cwOtpThreshold;
+        if (requiresCwOtp && (!txnOtpData.fpTransactionId || !txnOtpData.otp)) {
+            setErrorMsg(`Aadhaar OTP verification is mandatory for AEPS 1 Cash Withdrawal above ₹${cwOtpThreshold.toLocaleString('en-IN')}.`);
             return;
         }
 
@@ -684,8 +698,8 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                 deviceId: device ? (device.serial || device.dpID || '10068311') : '10068311',
                 ipAddress: '127.0.0.1',
                 provider: provider,
-                txnOtpRequestId: txnOtpData.fpTransactionId || null,
-                otp: txnOtpData.otp || null
+                txnOtpRequestId: requiresCwOtp ? txnOtpData.fpTransactionId : null,
+                otp: null
             };
 
             const response = await aepsService.transact(payload);
@@ -1538,6 +1552,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                     type="button"
                                     onClick={() => {
                                         processedPidRef.current = null;
+                                        setTxnOtpData({ otp: '', fpTransactionId: '' });
                                         if (clearCapture) clearCapture();
                                         else if (reset) reset();
                                         setCurrentStep(1);
@@ -1575,7 +1590,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                         <CaptureButton 
                                             onCaptureSuccess={handleFinalSubmit} 
                                             customPidOptions={
-                                                txnOtpData.otp ? 
+                                                (isFingpay && activeTab === 'CASH_WITHDRAWAL' && parseFloat(formData.amount) > cwOtpThreshold && txnOtpData.otp) ? 
                                                 `<PidOptions ver='1.0'> <Opts fCount='1' fType='2' iCount='0' iType='0' indicatorforUID='0' pCount='0' pType='0' format='0' pidVer='2.0' env='P' timeout='15000' otp='${txnOtpData.otp}' wadh='' posh='UNKNOWN'/> <Demo></Demo> <CustOpts> <Param name='' value=''/> </CustOpts> </PidOptions>`
                                                 : null
                                             }
@@ -1638,7 +1653,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                 walletBalance={currentWalletBal}
             />
 
-            {/* Aadhaar OTP Verification Modal for Transactions > ₹5,000 */}
+            {/* Aadhaar OTP Verification Modal for AEPS 1 Cash Withdrawal > ₹4,000 */}
             <AadhaarOtpModal
                 isOpen={showOtpModal}
                 onClose={() => setShowOtpModal(false)}
@@ -1658,6 +1673,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                 loading={otpLoading}
                 error={otpError}
                 fpTransactionId={txnOtpData.fpTransactionId}
+                threshold={cwOtpThreshold}
             />
 
             {/* Receipt Modal Overlay */}

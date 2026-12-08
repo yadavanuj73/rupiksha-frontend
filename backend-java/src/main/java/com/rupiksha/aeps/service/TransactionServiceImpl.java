@@ -11,8 +11,10 @@ import com.rupiksha.aeps.exception.AepsException;
 import com.rupiksha.aeps.exception.ValidationException;
 import com.rupiksha.aeps.provider.fingpay.entity.AepsKyc;
 import com.rupiksha.aeps.provider.fingpay.entity.Fingpay2faTxn;
+import com.rupiksha.aeps.provider.fingpay.entity.FingpayCwOtpRequest;
 import com.rupiksha.aeps.provider.fingpay.repository.AepsKycRepository;
 import com.rupiksha.aeps.provider.fingpay.repository.Fingpay2faTxnRepository;
+import com.rupiksha.aeps.provider.fingpay.repository.FingpayCwOtpRequestRepository;
 import com.rupiksha.aeps.repository.AepsTransactionEngineRepository;
 import com.rupiksha.aeps.repository.AepsUserRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,6 +48,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final com.rupiksha.backend.service.WalletService walletService;
     private final AepsKycRepository aepsKycRepository;
     private final Fingpay2faTxnRepository fingpay2faTxnRepository;
+    private final FingpayCwOtpRequestRepository fingpayCwOtpRequestRepository;
 
     @org.springframework.beans.factory.annotation.Autowired
     public TransactionServiceImpl(
@@ -55,7 +60,8 @@ public class TransactionServiceImpl implements TransactionService {
             AepsProperties aepsProperties,
             com.rupiksha.backend.service.WalletService walletService,
             AepsKycRepository aepsKycRepository,
-            Fingpay2faTxnRepository fingpay2faTxnRepository
+            Fingpay2faTxnRepository fingpay2faTxnRepository,
+            FingpayCwOtpRequestRepository fingpayCwOtpRequestRepository
     ) {
         this.aepsUserRepository = aepsUserRepository;
         this.mainUserRepository = mainUserRepository;
@@ -66,6 +72,7 @@ public class TransactionServiceImpl implements TransactionService {
         this.walletService = walletService;
         this.aepsKycRepository = aepsKycRepository;
         this.fingpay2faTxnRepository = fingpay2faTxnRepository;
+        this.fingpayCwOtpRequestRepository = fingpayCwOtpRequestRepository;
     }
 
     private com.rupiksha.aeps.entity.User getOrSyncAepsUser(String mobile) {
@@ -140,6 +147,9 @@ public class TransactionServiceImpl implements TransactionService {
 
         // 5. Perform security checks strictly isolated per provider
         performSecurityChecks(mainUser, aepsUser, request.getServiceType(), activeProvider);
+
+        // 5b. Enforce Aadhaar OTP threshold & transaction binding for AEPS 1 (Fingpay) Cash Withdrawal > ₹4,000
+        enforceFingpayCwOtpPolicy(request, mainUser, activeProvider);
 
         // Check wallet balance for CASH_DEPOSIT
         if ("CASH_DEPOSIT".equalsIgnoreCase(request.getServiceType())) {
@@ -316,6 +326,95 @@ public class TransactionServiceImpl implements TransactionService {
         LocalDate authDate = authenticatedAt.toLocalDate();
         LocalDate today = LocalDate.now(IST_ZONE);
         return authDate.isEqual(today);
+    }
+
+    private void enforceFingpayCwOtpPolicy(AepsTransactionRequest request, com.rupiksha.backend.domain.User mainUser, String activeProvider) {
+        boolean isFingpayCw = "fingpay".equalsIgnoreCase(activeProvider)
+                && "CASH_WITHDRAWAL".equalsIgnoreCase(request.getServiceType());
+
+        if (!isFingpayCw) {
+            // Strict scope: never attach CW OTP references to AEPS 2, AadhaarPay, Balance Enquiry, Mini Statement, or Cash Deposit
+            request.setTxnOtpRequestId(null);
+            request.setOtp(null);
+            return;
+        }
+
+        BigDecimal threshold = aepsProperties.getFingpayCwOtpThreshold();
+        if (request.getAmount() == null || request.getAmount().compareTo(threshold) <= 0) {
+            // Amount <= ₹4,000: existing CW flow continues without Aadhaar OTP
+            request.setTxnOtpRequestId(null);
+            request.setOtp(null);
+            return;
+        }
+
+        // Amount > ₹4,000: mandatory transaction-bound Aadhaar OTP reference
+        String fpTxnId = request.getTxnOtpRequestId() != null ? request.getTxnOtpRequestId().trim() : "";
+        if (fpTxnId.isBlank()) {
+            throw new ValidationException("Aadhaar OTP generation reference (txnOtpRequestId) is mandatory for AEPS 1 Cash Withdrawal above ₹" + threshold.toPlainString() + ".");
+        }
+
+        if (request.getPidXml() == null || !request.getPidXml().contains("<PidData") || !request.getPidXml().contains("<Data")) {
+            throw new ValidationException("Invalid or malformed biometric PID XML for Cash Withdrawal.");
+        }
+
+        FingpayCwOtpRequest otpRecord = fingpayCwOtpRequestRepository.findByFpTransactionId(fpTxnId)
+                .orElseThrow(() -> new ValidationException("Invalid or unknown Aadhaar OTP request reference."));
+
+        if (!otpRecord.getUserId().equals(mainUser.getId())) {
+            throw new ValidationException("Unauthorized Aadhaar OTP request reference.");
+        }
+
+        if (!"CASH_WITHDRAWAL".equalsIgnoreCase(otpRecord.getServiceType()) || !"fingpay".equalsIgnoreCase(otpRecord.getProvider())) {
+            throw new ValidationException("Aadhaar OTP reference is not valid for AEPS 1 Cash Withdrawal.");
+        }
+
+        if (otpRecord.getStatus() != FingpayCwOtpRequest.Status.GENERATED) {
+            throw new ValidationException("Aadhaar OTP request reference has already been used or invalidated. Please generate a new OTP.");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (otpRecord.getExpiresAt() == null || !otpRecord.getExpiresAt().isAfter(now)) {
+            otpRecord.setStatus(FingpayCwOtpRequest.Status.EXPIRED);
+            fingpayCwOtpRequestRepository.save(otpRecord);
+            throw new ValidationException("Aadhaar OTP session has expired. Please generate a new OTP.");
+        }
+
+        if (otpRecord.getAmount() == null || otpRecord.getAmount().compareTo(request.getAmount()) != 0) {
+            otpRecord.setStatus(FingpayCwOtpRequest.Status.INVALIDATED);
+            fingpayCwOtpRequestRepository.save(otpRecord);
+            throw new ValidationException("Withdrawal amount changed after OTP generation. Please generate a new OTP.");
+        }
+
+        String cleanCustomerId = request.getAdhaarNumber() != null ? request.getAdhaarNumber().replaceAll("\\s+", "") : "";
+        String reqCustomerHash = sha256Hex(cleanCustomerId);
+        if (!reqCustomerHash.equals(otpRecord.getCustomerIdHash())) {
+            otpRecord.setStatus(FingpayCwOtpRequest.Status.INVALIDATED);
+            fingpayCwOtpRequestRepository.save(otpRecord);
+            throw new ValidationException("Customer Aadhaar/VID does not match the OTP request. Please generate a new OTP.");
+        }
+
+        int updated = fingpayCwOtpRequestRepository.markConsumedAtomically(otpRecord.getId(), request.getTransactionId(), now);
+        if (updated == 0) {
+            throw new ValidationException("Aadhaar OTP request reference has already been consumed. Please generate a new OTP.");
+        }
+
+        // Never persist or forward plaintext OTP unnecessarily
+        request.setTxnOtpRequestId(fpTxnId);
+        request.setOtp(null);
+    }
+
+    private String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new AepsException("Failed to compute customer identifier hash", e);
+        }
     }
 
     private void performSecurityChecks(com.rupiksha.backend.domain.User mainUser, com.rupiksha.aeps.entity.User aepsUser, String serviceType, String activeProvider) {

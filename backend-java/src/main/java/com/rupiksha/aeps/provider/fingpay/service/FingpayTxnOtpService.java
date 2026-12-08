@@ -20,6 +20,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import javax.crypto.SecretKey;
@@ -27,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -49,105 +52,138 @@ public class FingpayTxnOtpService {
     @Value("${fingpay.supermerchant.id:1407}")
     private Integer superMerchantId;
 
-    public FingpayTxnOtpResponseDTO sendOtp(FingpayTxnOtpRequestDTO req) {
-        String txnId = "OTP" + System.currentTimeMillis();
+    @Value("${fingpay.default-bank-iin:607152}")
+    private String defaultBankIin;
 
-        try {
-            // 1. Resolve Bank IIN
-            String bankSearch = req.getBankId();
-            FingBank bank = null;
-            if (bankSearch != null && !bankSearch.isBlank()) {
-                String trimmed = bankSearch.trim();
-                if (trimmed.matches("\\d+")) {
-                    try {
-                        long bankIdLong = Long.parseLong(trimmed);
-                        bank = bankRepo.findById(bankIdLong).orElse(null);
-                    } catch (Exception ignored) {}
-                    if (bank == null) {
-                        bank = bankRepo.findAll().stream()
-                                .filter(b -> b.getIinno() != null && b.getIinno().equals(trimmed))
-                                .findFirst()
-                                .orElse(null);
-                    }
-                }
+    public String resolveBankIin(String bankSearch) {
+        FingBank bank = null;
+        if (bankSearch != null && !bankSearch.isBlank()) {
+            String trimmed = bankSearch.trim();
+            if (trimmed.matches("\\d+")) {
+                try {
+                    long bankIdLong = Long.parseLong(trimmed);
+                    bank = bankRepo.findById(bankIdLong).orElse(null);
+                } catch (Exception ignored) {}
                 if (bank == null) {
-                    String searchLower = trimmed.toLowerCase();
                     bank = bankRepo.findAll().stream()
-                            .filter(b -> b.getBankName() != null && (
-                                    b.getBankName().toLowerCase().equals(searchLower) ||
-                                    b.getBankName().toLowerCase().contains(searchLower) ||
-                                    searchLower.contains(b.getBankName().toLowerCase())
-                            ))
+                            .filter(b -> b.getIinno() != null && b.getIinno().equals(trimmed))
                             .findFirst()
                             .orElse(null);
                 }
             }
             if (bank == null) {
-                log.warn("Bank not found for '{}', fallback to first or default IIN", bankSearch);
-                bank = bankRepo.findAll().stream().findFirst().orElse(null);
+                String searchLower = trimmed.toLowerCase();
+                bank = bankRepo.findAll().stream()
+                        .filter(b -> b.getBankName() != null && (
+                                b.getBankName().toLowerCase().equals(searchLower) ||
+                                b.getBankName().toLowerCase().contains(searchLower) ||
+                                searchLower.contains(b.getBankName().toLowerCase())
+                        ))
+                        .findFirst()
+                        .orElse(null);
             }
-            String iin = (bank != null && bank.getIinno() != null && !bank.getIinno().isBlank())
-                    ? bank.getIinno()
-                    : "607152";
+        }
+        if (bank != null && bank.getIinno() != null && !bank.getIinno().isBlank()) {
+            return bank.getIinno().trim();
+        }
+        return (bankSearch != null && bankSearch.trim().matches("\\d{6}"))
+                ? bankSearch.trim()
+                : defaultBankIin;
+    }
 
-            // 2. Resolve merchant credentials
+    public FingpayTxnOtpResponseDTO sendOtp(FingpayTxnOtpRequestDTO req) {
+        String txnId = (req.getMerchantTransactionId() != null && !req.getMerchantTransactionId().isBlank())
+                ? req.getMerchantTransactionId().trim()
+                : "FPOTP" + UUID.randomUUID().toString().replace("-", "").substring(0, 14).toUpperCase();
+
+        // Strict Scope: AEPS 1 Cash Withdrawal (CW) only
+        boolean isCw = "CASH_WITHDRAWAL".equalsIgnoreCase(req.getServiceType()) ||
+                "CW".equalsIgnoreCase(req.getServiceType());
+        if (!isCw) {
+            return FingpayTxnOtpResponseDTO.builder()
+                    .status(false)
+                    .message("Aadhaar OTP is only enabled for AEPS 1 Cash Withdrawal.")
+                    .statusCode(10001L)
+                    .merchantTxnId(txnId)
+                    .build();
+        }
+
+        String iin = resolveBankIin(req.getBankId());
+
+        try {
+            // 1. Resolve merchant credentials (never fall back to hardcoded PINs)
             AepsKyc kyc = req.getUid() != null ? aepsKycRepo.findByUid(req.getUid()).orElse(null) : null;
             String merchantUserName = null;
             String rawPin = null;
 
-            if (kyc != null && kyc.getOutlet() != null && !kyc.getOutlet().isBlank()) {
-                merchantUserName = kyc.getOutlet();
-                rawPin = kyc.getMpin();
+            if (kyc != null) {
+                if (kyc.getOutlet() != null && !kyc.getOutlet().isBlank()) {
+                    merchantUserName = kyc.getOutlet().trim().toUpperCase();
+                } else if (kyc.getMerchantId() != null && !kyc.getMerchantId().isBlank()) {
+                    merchantUserName = kyc.getMerchantId().trim().toUpperCase();
+                }
+                if (kyc.getMpin() != null && !kyc.getMpin().isBlank()) {
+                    rawPin = kyc.getMpin().trim();
+                }
             }
 
-            if (rawPin == null || rawPin.isBlank()) {
-                if (req.getUid() != null) {
-                    FingUser fu = userRepo.findById(req.getUid()).orElse(null);
-                    if (fu != null) {
-                        rawPin = fu.getPin();
-                    }
+            if ((rawPin == null || rawPin.isBlank()) && req.getUid() != null) {
+                FingUser fu = userRepo.findById(req.getUid()).orElse(null);
+                if (fu != null && fu.getPin() != null && !fu.getPin().isBlank()) {
+                    rawPin = fu.getPin().trim();
                 }
             }
 
             if (merchantUserName == null || merchantUserName.isBlank()) {
-                merchantUserName = req.getMerchantUserName() != null ? req.getMerchantUserName() : String.valueOf(req.getUid());
+                merchantUserName = req.getMerchantUserName() != null ? req.getMerchantUserName().trim().toUpperCase() : null;
             }
             if (rawPin == null || rawPin.isBlank()) {
-                rawPin = req.getMerchantPin() != null ? req.getMerchantPin() : "1234";
+                rawPin = req.getMerchantPin() != null ? req.getMerchantPin().trim() : null;
             }
 
-            // 3. Setup transactionType & serviceType mapping per Fingpay documentation:
-            // For Cash Withdrawal: transactionType = "CO", serviceType = "CW"
-            // For Aadhaar Pay: transactionType = "MO", serviceType = "AP"
-            boolean isAadhaarPay = "AADHAAR_PAY".equalsIgnoreCase(req.getServiceType()) ||
-                    "AP".equalsIgnoreCase(req.getServiceType()) ||
-                    "MO".equalsIgnoreCase(req.getTransactionType());
+            if (merchantUserName == null || merchantUserName.isBlank() || rawPin == null || rawPin.isBlank()) {
+                log.warn("Missing Fingpay merchant credentials for uid={}", req.getUid());
+                return FingpayTxnOtpResponseDTO.builder()
+                        .status(false)
+                        .message("Merchant AEPS credentials are not configured. Please contact support.")
+                        .statusCode(10001L)
+                        .merchantTxnId(txnId)
+                        .resolvedBankIin(iin)
+                        .build();
+            }
 
-            String transactionType = isAadhaarPay ? "MO" : "CO";
-            String serviceType = isAadhaarPay ? "AP" : "CW";
-            String defaultRemarks = isAadhaarPay ? "AadhaarPay OTP request" : "Cash withdrawal OTP request";
+            if (superMerchantId == null || superMerchantId <= 0) {
+                return FingpayTxnOtpResponseDTO.builder()
+                        .status(false)
+                        .message("Super merchant configuration is missing.")
+                        .statusCode(10001L)
+                        .merchantTxnId(txnId)
+                        .resolvedBankIin(iin)
+                        .build();
+            }
 
-            // 4. Setup cardnumberORUID
+            String transactionType = "CO";
+            String serviceType = "CW";
+            String defaultRemarks = "Cash withdrawal OTP request";
+
+            // 2. Setup cardnumberORUID: populate ONLY the applicable identification fields
             Map<String, Object> cardOrUID = new LinkedHashMap<>();
             cardOrUID.put("nationalBankIdentificationNumber", iin);
 
-            boolean isVirtualId = (req.getAdhaarNumber() != null && req.getAdhaarNumber().length() == 16) ||
-                    (req.getVirtualId() != null && !req.getVirtualId().isBlank());
+            String cleanAadhaar = req.getAdhaarNumber() != null ? req.getAdhaarNumber().replaceAll("\\s+", "") : "";
+            String cleanVid = req.getVirtualId() != null ? req.getVirtualId().replaceAll("\\s+", "") : "";
+            boolean isVirtualId = cleanAadhaar.length() == 16 || !cleanVid.isBlank();
 
             if (isVirtualId) {
-                String vid = (req.getVirtualId() != null && !req.getVirtualId().isBlank())
-                        ? req.getVirtualId()
-                        : req.getAdhaarNumber();
-                cardOrUID.put("indicatorforUID", 2);
-                cardOrUID.put("adhaarNumber", "999999999999");
+                String vid = !cleanVid.isBlank() ? cleanVid : cleanAadhaar;
+                cardOrUID.put("indicatorforUID", "2");
                 cardOrUID.put("virtualId", vid);
             } else {
                 cardOrUID.put("indicatorforUID", "0");
-                cardOrUID.put("adhaarNumber", req.getAdhaarNumber());
-                cardOrUID.put("virtualId", req.getVirtualId() != null ? req.getVirtualId() : "");
+                cardOrUID.put("adhaarNumber", cleanAadhaar);
             }
 
-            // 5. Build Plain JSON Payload
+            // 3. Build Plain JSON Payload per official Fingpay OTP API spec
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("transactionType", transactionType);
             payload.put("serviceType", serviceType);
@@ -157,23 +193,22 @@ public class FingpayTxnOtpService {
             payload.put("requestRemarks", req.getRequestRemarks() != null && !req.getRequestRemarks().isBlank() ? req.getRequestRemarks() : defaultRemarks);
             payload.put("paymentType", "AEPS");
             payload.put("merchantTransactionId", txnId);
-            payload.put("superMerchantId", superMerchantId != null ? superMerchantId : 1407);
+            payload.put("superMerchantId", superMerchantId);
             payload.put("merchantUserName", merchantUserName);
             payload.put("merchantPin", md5(rawPin));
             payload.put("transactionAmount", req.getTransactionAmount());
             payload.put("cardnumberORUID", cardOrUID);
 
             String plainJson = objectMapper.writeValueAsString(payload);
-            log.info("Fingpay OTP Plain Request (for Amount > 5000): txnId={}, mobile={}, amount={}, bankIIN={}, txnType={}, srvType={}",
-                    txnId, req.getMobileNumber(), req.getTransactionAmount(), iin, transactionType, serviceType);
+            log.info("Fingpay CW OTP Request: merchantTxnId={}, amount={}, bankIIN={}, txnType={}, srvType={}",
+                    txnId, req.getTransactionAmount(), iin, transactionType, serviceType);
 
-            // 6. Encrypt with Session Key, generate SHA-256 hash and RSA eskey
+            // 4. Encrypt with AES-128 (BC), RSA/ECB/PKCS1Padding (BC) eskey, SHA-256 Base64 hash
             SecretKey sessionKey = encryptionUtil.generateSessionKey();
             String eskey = encryptionUtil.encryptSessionKey(sessionKey);
             String encryptedBody = encryptionUtil.encryptBody(plainJson, sessionKey);
             String hash = encryptionUtil.generateHash(plainJson);
 
-            // Device IMEI / Serial
             String activeImei = defaultDeviceImei;
             if (req.getDeviceId() != null && !req.getDeviceId().isBlank() &&
                     !req.getDeviceId().equalsIgnoreCase("unknown") &&
@@ -181,7 +216,7 @@ public class FingpayTxnOtpService {
                 activeImei = req.getDeviceId().trim();
             }
 
-            // 7. Headers
+            // 5. Headers
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.TEXT_PLAIN);
             headers.set("trnTimestamp", encryptionUtil.timestamp());
@@ -189,14 +224,11 @@ public class FingpayTxnOtpService {
             headers.set("deviceIMEI", activeImei);
             headers.set("eskey", eskey);
 
-            // 8. API call to Fingpay OTP Endpoint
+            // 6. API call to Fingpay OTP Endpoint
             HttpEntity<String> entity = new HttpEntity<>(encryptedBody, headers);
-            log.info("Sending Fingpay OTP request to: {}", otpUrl);
             ResponseEntity<String> httpResp = restTemplate.exchange(otpUrl, HttpMethod.POST, entity, String.class);
 
-            log.info("Fingpay OTP Raw Response for txnId {}: {}", txnId, httpResp.getBody());
-
-            // 9. Parse Response
+            // 7. Parse Response
             JsonNode root = objectMapper.readTree(httpResp.getBody());
             boolean status = root.path("status").asBoolean(false) ||
                     "true".equalsIgnoreCase(root.path("status").asText("")) ||
@@ -215,8 +247,8 @@ public class FingpayTxnOtpService {
             String transactionStatus = null;
 
             if (data != null && !data.isMissingNode() && !data.isNull()) {
-                fpTransactionId = data.path("fpTransactionId").asText(data.path("fingpayTransactionId").asText(null));
-                merchantTxnId = data.path("merchantTxnId").asText(data.path("merchantTransactionId").asText(txnId));
+                fpTransactionId = data.path("fpTransactionId").asText(null);
+                merchantTxnId = data.path("merchantTxnId").asText(txnId);
                 bankRRN = data.path("bankRRN").asText(null);
                 responseCode = data.path("responseCode").asText(null);
                 bankResponseMessage = data.path("bankResponseMessage").asText(null);
@@ -228,10 +260,11 @@ public class FingpayTxnOtpService {
             }
 
             if (status && fpTransactionId != null && !fpTransactionId.isBlank()) {
-                log.info("Fingpay OTP generated successfully! fpTransactionId: {}, merchantTxnId: {}", fpTransactionId, merchantTxnId);
+                log.info("Fingpay CW OTP generated successfully: fpTransactionId={}, merchantTxnId={}, statusCode={}",
+                        fpTransactionId, merchantTxnId, statusCode);
                 return FingpayTxnOtpResponseDTO.builder()
                         .status(true)
-                        .message(message != null && !message.isBlank() ? message : "OTP sent successfully to Aadhaar linked mobile.")
+                        .message(message != null && !message.isBlank() ? message : "OTP sent to customer's Aadhaar-linked mobile number.")
                         .statusCode(statusCode)
                         .fpTransactionId(fpTransactionId)
                         .merchantTxnId(merchantTxnId)
@@ -242,25 +275,50 @@ public class FingpayTxnOtpService {
                         .transactionAmount(transactionAmount)
                         .transactionStatus(transactionStatus)
                         .transactionType(serviceType)
+                        .resolvedBankIin(iin)
                         .build();
             } else {
-                log.warn("Fingpay OTP generation failed: message='{}', statusCode={}", message, statusCode);
+                log.warn("Fingpay CW OTP generation failed: merchantTxnId={}, statusCode={}, message={}",
+                        merchantTxnId, statusCode, message);
                 return FingpayTxnOtpResponseDTO.builder()
                         .status(false)
-                        .message(message != null && !message.isBlank() ? message : "Failed to generate Aadhaar OTP for transaction.")
+                        .message(message != null && !message.isBlank() ? message : "Failed to generate Aadhaar OTP for Cash Withdrawal.")
                         .statusCode(statusCode)
                         .fpTransactionId(fpTransactionId)
                         .merchantTxnId(merchantTxnId)
+                        .responseCode(responseCode)
+                        .resolvedBankIin(iin)
                         .build();
             }
 
-        } catch (Exception e) {
-            log.error("Fingpay OTP generation exception: {}", e.getMessage(), e);
+        } catch (ResourceAccessException e) {
+            log.error("Fingpay CW OTP request timed out or network error for merchantTxnId={}: {}", txnId, e.getMessage());
             return FingpayTxnOtpResponseDTO.builder()
                     .status(false)
-                    .message("Fingpay OTP generation error: " + e.getMessage())
+                    .uncertain(true)
+                    .message("OTP request timed out while contacting Fingpay. Please wait a moment before retrying.")
                     .statusCode(10001L)
                     .merchantTxnId(txnId)
+                    .resolvedBankIin(iin)
+                    .build();
+        } catch (RestClientException e) {
+            log.error("Fingpay CW OTP HTTP client error for merchantTxnId={}: {}", txnId, e.getMessage());
+            return FingpayTxnOtpResponseDTO.builder()
+                    .status(false)
+                    .uncertain(true)
+                    .message("Unable to confirm OTP delivery with Fingpay. Please try again.")
+                    .statusCode(10001L)
+                    .merchantTxnId(txnId)
+                    .resolvedBankIin(iin)
+                    .build();
+        } catch (Exception e) {
+            log.error("Fingpay CW OTP generation exception for merchantTxnId={}: {}", txnId, e.getMessage());
+            return FingpayTxnOtpResponseDTO.builder()
+                    .status(false)
+                    .message("Failed to generate Aadhaar OTP. Please verify details and try again.")
+                    .statusCode(10001L)
+                    .merchantTxnId(txnId)
+                    .resolvedBankIin(iin)
                     .build();
         }
     }

@@ -343,11 +343,11 @@ public class AepsController {
     }
 
     /**
-     * Generates customer Aadhaar OTP for CW / AP transactions with amount > 5000.
+     * Generates customer Aadhaar OTP for AEPS 1 (Fingpay) Cash Withdrawal transactions above the configured threshold (₹4,000).
      */
     @PostMapping("/send-txn-otp")
     public ResponseEntity<ApiResponse<com.rupiksha.aeps.dto.response.AepsTxnOtpResponse>> sendTxnOtp(@Valid @RequestBody com.rupiksha.aeps.dto.request.AepsTxnOtpRequest request) {
-        log.info("REST request to send transaction OTP for amount > 5000: amount={}, service={}", request.getAmount(), request.getServiceType());
+        log.info("REST request to send AEPS 1 CW transaction OTP: amount={}, service={}", request.getAmount(), request.getServiceType());
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof JwtPrincipal)) {
