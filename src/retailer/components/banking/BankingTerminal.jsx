@@ -1562,11 +1562,16 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                         )}
 
                                         {txnOtpData.otp && txnOtpData.otpRequired !== false && (
-                                            <div className="flex justify-between items-center py-1 border-t border-slate-200">
-                                                <span className="text-slate-700 font-bold text-[11px]">Aadhaar OTP:</span>
-                                                <span className="font-mono text-[10px] font-black bg-amber-50 text-amber-950 px-2 py-0.5 rounded border border-amber-300 flex items-center gap-1">
-                                                    Entered (Bank Validated)
-                                                </span>
+                                            <div className="py-1.5 border-t border-slate-200 space-y-1">
+                                                <div className="flex justify-between items-center gap-2">
+                                                    <span className="text-slate-700 font-bold text-[11px]">Aadhaar OTP:</span>
+                                                    <span className="font-mono text-[10px] font-black bg-amber-100 text-amber-950 px-2 py-0.5 rounded border border-amber-300">
+                                                        Pending Bank Validation
+                                                    </span>
+                                                </div>
+                                                <p className="text-[10px] text-slate-600 font-semibold leading-tight">
+                                                    OTP is included in biometric PID XML and will be validated by Fingpay/bank on submission.
+                                                </p>
                                             </div>
                                         )}
                                     </div>
