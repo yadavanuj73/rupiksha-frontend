@@ -234,6 +234,7 @@ public class FingpayTxnOtpService {
                     "true".equalsIgnoreCase(root.path("status").asText("")) ||
                     "SUCCESS".equalsIgnoreCase(root.path("status").asText(""));
             String message = root.path("message").asText("Unable to process request");
+            String statusCodeText = root.path("statusCode").asText("");
             long statusCode = root.path("statusCode").asLong(status ? 10000L : 10001L);
 
             JsonNode data = root.path("data");
@@ -259,11 +260,36 @@ public class FingpayTxnOtpService {
                 transactionStatus = data.path("transactionStatus").asText(null);
             }
 
+            boolean isOnusNotApplicable = statusCode == 10002L
+                    || "AM114".equalsIgnoreCase(statusCodeText)
+                    || "AM114".equalsIgnoreCase(responseCode)
+                    || (message != null && message.toLowerCase().contains("otp is not applicable for onus"));
+
+            if (isOnusNotApplicable) {
+                log.info("Fingpay CW OTP not required for Onus bank: merchantTxnId={}, fpTransactionId={}, statusCode={}, responseCode={}",
+                        merchantTxnId, fpTransactionId, statusCode, responseCode);
+                return FingpayTxnOtpResponseDTO.builder()
+                        .status(true)
+                        .otpRequired(false)
+                        .onusBypass(true)
+                        .message(message != null && !message.isBlank() ? message : "OTP is not applicable for Onus transaction")
+                        .statusCode(statusCode)
+                        .fpTransactionId(fpTransactionId)
+                        .merchantTxnId(merchantTxnId)
+                        .responseCode(responseCode != null && !responseCode.isBlank() ? responseCode : "AM114")
+                        .transactionAmount(transactionAmount)
+                        .transactionType(serviceType)
+                        .resolvedBankIin(iin)
+                        .build();
+            }
+
             if (status && fpTransactionId != null && !fpTransactionId.isBlank()) {
                 log.info("Fingpay CW OTP generated successfully: fpTransactionId={}, merchantTxnId={}, statusCode={}",
                         fpTransactionId, merchantTxnId, statusCode);
                 return FingpayTxnOtpResponseDTO.builder()
                         .status(true)
+                        .otpRequired(true)
+                        .onusBypass(false)
                         .message(message != null && !message.isBlank() ? message : "OTP sent to customer's Aadhaar-linked mobile number.")
                         .statusCode(statusCode)
                         .fpTransactionId(fpTransactionId)

@@ -17,6 +17,8 @@ public interface FingpayCwOtpRequestRepository extends JpaRepository<FingpayCwOt
 
     Optional<FingpayCwOtpRequest> findByFpTransactionId(String fpTransactionId);
 
+    Optional<FingpayCwOtpRequest> findByMerchantTxnId(String merchantTxnId);
+
     long countByUserIdAndCreatedAtAfter(UUID userId, LocalDateTime since);
 
     List<FingpayCwOtpRequest> findByUserIdAndStatus(UUID userId, FingpayCwOtpRequest.Status status);
@@ -32,7 +34,7 @@ public interface FingpayCwOtpRequestRepository extends JpaRepository<FingpayCwOt
     @Modifying
     @Query("UPDATE FingpayCwOtpRequest r SET r.status = 'CONSUMED', r.consumedAt = :now, " +
            "r.consumedTransactionId = :txnId, r.updatedAt = :now " +
-           "WHERE r.id = :id AND r.status = 'GENERATED'")
+           "WHERE r.id = :id AND r.status IN ('GENERATED', 'ONUS_NOT_REQUIRED')")
     int markConsumedAtomically(@Param("id") Long id,
                                @Param("txnId") String txnId,
                                @Param("now") LocalDateTime now);

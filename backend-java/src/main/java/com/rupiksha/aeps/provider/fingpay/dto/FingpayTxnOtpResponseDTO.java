@@ -24,4 +24,7 @@ public class FingpayTxnOtpResponseDTO {
     private String transactionType;
     private String resolvedBankIin;
     private boolean uncertain;
+    @Builder.Default
+    private boolean otpRequired = true;
+    private boolean onusBypass;
 }

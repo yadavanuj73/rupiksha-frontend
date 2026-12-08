@@ -227,6 +227,51 @@ class FingpayCwOtpCryptoAndServiceTest {
     }
 
     @Test
+    void sendOtpReturnsOnusBypassWhenFingpayReturns10002OrAm114() {
+        FingBank bank = new FingBank();
+        bank.setId(3L);
+        bank.setIinno("607152");
+        when(bankRepo.findById(607152L)).thenReturn(Optional.of(bank));
+
+        AepsKyc kyc = new AepsKyc();
+        kyc.setUid(101L);
+        kyc.setOutlet("RPR001");
+        kyc.setMpin("4321");
+        when(aepsKycRepo.findByUid(101L)).thenReturn(Optional.of(kyc));
+
+        String onusRespJson = """
+                {
+                  "status": false,
+                  "message": "OTP is not applicable for Onus transaction",
+                  "statusCode": 10002,
+                  "data": {
+                    "fpTransactionId": "COT00000026342165748829A",
+                    "merchantTxnId": "FPOTPC3C044564EF549",
+                    "responseCode": "AM114"
+                  }
+                }
+                """;
+        when(restTemplate.exchange(anyString(), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class)))
+                .thenReturn(ResponseEntity.ok(onusRespJson));
+
+        FingpayTxnOtpRequestDTO req = FingpayTxnOtpRequestDTO.builder()
+                .uid(101L)
+                .serviceType("CW")
+                .mobileNumber("9876543210")
+                .transactionAmount(4500.0)
+                .bankId("607152")
+                .adhaarNumber("123412341234")
+                .build();
+
+        FingpayTxnOtpResponseDTO resp = otpService.sendOtp(req);
+        assertTrue(resp.isStatus());
+        assertFalse(resp.isOtpRequired());
+        assertTrue(resp.isOnusBypass());
+        assertEquals("AM114", resp.getResponseCode());
+        assertEquals("COT00000026342165748829A", resp.getFpTransactionId());
+    }
+
+    @Test
     void cashWithdrawalServiceIncludesTxnOtpRequestIdInFinalPayload() {
         FingBank bank = new FingBank();
         bank.setId(1L);

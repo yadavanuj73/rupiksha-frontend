@@ -21,6 +21,7 @@ public class FingpayCwOtpRequest {
     public enum Status {
         INITIATED,
         GENERATED,
+        ONUS_NOT_REQUIRED,
         CONSUMED,
         FAILED,
         UNCERTAIN,

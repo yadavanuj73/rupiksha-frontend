@@ -348,4 +348,43 @@ class FingpayCwOtpPolicyAndSecurityTest {
         assertNull(apReq.getTxnOtpRequestId());
         verifyNoInteractions(otpRequestRepository);
     }
+
+    @Test
+    void onusCwAbove4000ProceedsWithoutOtpAfterBackendOnusVerification() throws Exception {
+        mockRetailerFingpayReady();
+        mockAepsUserSave();
+
+        FingpayCwOtpRequest onusOtp = FingpayCwOtpRequest.builder()
+                .id(10L)
+                .userId(retailerId)
+                .merchantTxnId("FPOTP_ONUS_1")
+                .fpTransactionId("COT00000026342165748829A")
+                .serviceType("CASH_WITHDRAWAL")
+                .provider("fingpay")
+                .amount(new BigDecimal("4500"))
+                .customerIdHash(sha256("123412341234"))
+                .status(FingpayCwOtpRequest.Status.ONUS_NOT_REQUIRED)
+                .responseCode("AM114")
+                .expiresAt(LocalDateTime.now().plusMinutes(5))
+                .build();
+        when(otpRequestRepository.findByFpTransactionId("COT00000026342165748829A")).thenReturn(Optional.of(onusOtp));
+        when(otpRequestRepository.markConsumedAtomically(eq(10L), anyString(), any())).thenReturn(1);
+        when(transactionRepository.save(any(AepsTransactionEngine.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(transactionEngine.execute(any(TransactionContext.class), any(AepsTransactionEngine.class)))
+                .thenReturn(TransactionResult.builder().status("SUCCESS").build());
+
+        AepsTransactionRequest cwReq = AepsTransactionRequest.builder()
+                .amount(new BigDecimal("4500"))
+                .serviceType("CASH_WITHDRAWAL")
+                .bankName("607152")
+                .adhaarNumber("123412341234")
+                .pidXml("<PidData><Data>xyz</Data></PidData>")
+                .provider("fingpay")
+                .txnOtpRequestId("COT00000026342165748829A")
+                .build();
+
+        TransactionResult res = transactionService.executeTransaction(cwReq, "9999999999");
+        assertEquals("SUCCESS", res.getStatus());
+        assertNull(cwReq.getTxnOtpRequestId());
+    }
 }

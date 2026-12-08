@@ -193,11 +193,11 @@ export default function BankingTerminal({ provider, status, setStatus }) {
     const [showOtpModal, setShowOtpModal] = useState(false);
     const [otpLoading, setOtpLoading] = useState(false);
     const [otpError, setOtpError] = useState('');
-    const [txnOtpData, setTxnOtpData] = useState({ otp: '', fpTransactionId: '' });
+    const [txnOtpData, setTxnOtpData] = useState({ otp: '', fpTransactionId: '', otpRequired: true });
 
     // Invalidate pending OTP context whenever amount, customer, bank, or tab changes
     useEffect(() => {
-        setTxnOtpData({ otp: '', fpTransactionId: '' });
+        setTxnOtpData({ otp: '', fpTransactionId: '', otpRequired: true });
         setOtpError('');
     }, [formData.amount, formData.aadhar, formData.bankIin, formData.mobile, activeTab]);
 
@@ -278,7 +278,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
         setBcConsent(false);
         setShowOtpModal(false);
         setOtpError('');
-        setTxnOtpData({ otp: '', fpTransactionId: '' });
+        setTxnOtpData({ otp: '', fpTransactionId: '', otpRequired: true });
         setShowCdoModal(false);
         setCdoStep(2);
         setCdoError('');
@@ -428,7 +428,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
     const triggerSendTxnOtp = async () => {
         setOtpLoading(true);
         setOtpError('');
-        setTxnOtpData({ otp: '', fpTransactionId: '' });
+        setTxnOtpData({ otp: '', fpTransactionId: '', otpRequired: true });
         try {
             const payload = {
                 amount: parseFloat(formData.amount),
@@ -444,10 +444,24 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                 provider: provider
             };
             const res = await aepsService.sendTxnOtp(payload);
-            if (res.success && res.data && res.data.fpTransactionId) {
+            if (res.success && res.data && (res.data.otpRequired === false || res.data.onus === true || res.data.responseCode === 'AM114' || res.data.statusCode === 10002)) {
+                // Onus bank (AM114 / 10002): OTP is not required — directly redirect to biometric transaction step
+                const onusRef = res.data.fpTransactionId || res.data.merchantTxnId || '';
+                setTxnOtpData({
+                    otp: '',
+                    fpTransactionId: onusRef,
+                    otpRequired: false
+                });
+                setShowOtpModal(false);
+                processedPidRef.current = null;
+                if (clearCapture) clearCapture();
+                else if (reset) reset();
+                setCurrentStep(2);
+            } else if (res.success && res.data && res.data.fpTransactionId) {
                 setTxnOtpData(prev => ({
                     ...prev,
-                    fpTransactionId: res.data.fpTransactionId
+                    fpTransactionId: res.data.fpTransactionId,
+                    otpRequired: true
                 }));
             } else {
                 setOtpError(res.message || "Failed to generate Aadhaar OTP. Please check details or retry.");
@@ -649,7 +663,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
             setShowOtpModal(true);
             triggerSendTxnOtp();
         } else {
-            setTxnOtpData({ otp: '', fpTransactionId: '' });
+            setTxnOtpData({ otp: '', fpTransactionId: '', otpRequired: true });
             processedPidRef.current = null;
             if (clearCapture) clearCapture();
             else if (reset) reset();
@@ -669,7 +683,8 @@ export default function BankingTerminal({ provider, status, setStatus }) {
         }
 
         const requiresCwOtp = isFingpay && activeTab === 'CASH_WITHDRAWAL' && parseFloat(formData.amount) > cwOtpThreshold;
-        if (requiresCwOtp && (!txnOtpData.fpTransactionId || !txnOtpData.otp)) {
+        const needsCustomerOtp = requiresCwOtp && txnOtpData.otpRequired !== false;
+        if (requiresCwOtp && (!txnOtpData.fpTransactionId || (needsCustomerOtp && !txnOtpData.otp))) {
             setErrorMsg(`Aadhaar OTP verification is mandatory for AEPS 1 Cash Withdrawal above ₹${cwOtpThreshold.toLocaleString('en-IN')}.`);
             return;
         }
@@ -1552,7 +1567,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                     type="button"
                                     onClick={() => {
                                         processedPidRef.current = null;
-                                        setTxnOtpData({ otp: '', fpTransactionId: '' });
+                                        setTxnOtpData({ otp: '', fpTransactionId: '', otpRequired: true });
                                         if (clearCapture) clearCapture();
                                         else if (reset) reset();
                                         setCurrentStep(1);
@@ -1590,7 +1605,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                         <CaptureButton 
                                             onCaptureSuccess={handleFinalSubmit} 
                                             customPidOptions={
-                                                (isFingpay && activeTab === 'CASH_WITHDRAWAL' && parseFloat(formData.amount) > cwOtpThreshold && txnOtpData.otp) ? 
+                                                (isFingpay && activeTab === 'CASH_WITHDRAWAL' && parseFloat(formData.amount) > cwOtpThreshold && txnOtpData.otpRequired !== false && txnOtpData.otp) ? 
                                                 `<PidOptions ver='1.0'> <Opts fCount='1' fType='2' iCount='0' iType='0' indicatorforUID='0' pCount='0' pType='0' format='0' pidVer='2.0' env='P' timeout='15000' otp='${txnOtpData.otp}' wadh='' posh='UNKNOWN'/> <Demo></Demo> <CustOpts> <Param name='' value=''/> </CustOpts> </PidOptions>`
                                                 : null
                                             }

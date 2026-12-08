@@ -358,6 +358,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         FingpayCwOtpRequest otpRecord = fingpayCwOtpRequestRepository.findByFpTransactionId(fpTxnId)
+                .or(() -> fingpayCwOtpRequestRepository.findByMerchantTxnId(fpTxnId))
                 .orElseThrow(() -> new ValidationException("Invalid or unknown Aadhaar OTP request reference."));
 
         if (!otpRecord.getUserId().equals(mainUser.getId())) {
@@ -368,7 +369,8 @@ public class TransactionServiceImpl implements TransactionService {
             throw new ValidationException("Aadhaar OTP reference is not valid for AEPS 1 Cash Withdrawal.");
         }
 
-        if (otpRecord.getStatus() != FingpayCwOtpRequest.Status.GENERATED) {
+        boolean isOnusBypass = otpRecord.getStatus() == FingpayCwOtpRequest.Status.ONUS_NOT_REQUIRED;
+        if (otpRecord.getStatus() != FingpayCwOtpRequest.Status.GENERATED && !isOnusBypass) {
             throw new ValidationException("Aadhaar OTP request reference has already been used or invalidated. Please generate a new OTP.");
         }
 
@@ -398,8 +400,8 @@ public class TransactionServiceImpl implements TransactionService {
             throw new ValidationException("Aadhaar OTP request reference has already been consumed. Please generate a new OTP.");
         }
 
-        // Never persist or forward plaintext OTP unnecessarily
-        request.setTxnOtpRequestId(fpTxnId);
+        // For Onus transactions where OTP is not applicable, proceed with standard biometric CW without OTP fields
+        request.setTxnOtpRequestId(isOnusBypass ? null : fpTxnId);
         request.setOtp(null);
     }
 

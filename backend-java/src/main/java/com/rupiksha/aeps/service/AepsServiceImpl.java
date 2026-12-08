@@ -1420,10 +1420,16 @@ public class AepsServiceImpl implements AepsService {
                         .build();
             }
 
-            // 6. Invalidate any prior unused GENERATED OTP requests for this retailer
+            // 6. Invalidate any prior unused GENERATED or ONUS_NOT_REQUIRED OTP requests for this retailer
             fingpayCwOtpRequestRepository.invalidatePendingByUserId(
                     coreUser.getId(),
                     FingpayCwOtpRequest.Status.GENERATED,
+                    FingpayCwOtpRequest.Status.INVALIDATED,
+                    now
+            );
+            fingpayCwOtpRequestRepository.invalidatePendingByUserId(
+                    coreUser.getId(),
+                    FingpayCwOtpRequest.Status.ONUS_NOT_REQUIRED,
                     FingpayCwOtpRequest.Status.INVALIDATED,
                     now
             );
@@ -1491,7 +1497,15 @@ public class AepsServiceImpl implements AepsService {
 
             com.rupiksha.aeps.provider.fingpay.dto.FingpayTxnOtpResponseDTO dtoResp = fingpayTxnOtpService.sendOtp(otpDto);
 
-            if (dtoResp.isStatus() && dtoResp.getFpTransactionId() != null && !dtoResp.getFpTransactionId().isBlank()) {
+            if (dtoResp.isStatus() && dtoResp.isOnusBypass()) {
+                if (dtoResp.getFpTransactionId() != null && !dtoResp.getFpTransactionId().isBlank()) {
+                    otpRecord.setFpTransactionId(dtoResp.getFpTransactionId().trim());
+                }
+                otpRecord.setStatus(FingpayCwOtpRequest.Status.ONUS_NOT_REQUIRED);
+                otpRecord.setResponseCode(dtoResp.getResponseCode() != null ? dtoResp.getResponseCode() : "AM114");
+                otpRecord.setResponseMessage(truncateMsg(dtoResp.getMessage()));
+                fingpayCwOtpRequestRepository.save(otpRecord);
+            } else if (dtoResp.isStatus() && dtoResp.getFpTransactionId() != null && !dtoResp.getFpTransactionId().isBlank()) {
                 otpRecord.setFpTransactionId(dtoResp.getFpTransactionId().trim());
                 otpRecord.setStatus(FingpayCwOtpRequest.Status.GENERATED);
                 otpRecord.setResponseCode(dtoResp.getResponseCode());
@@ -1517,6 +1531,9 @@ public class AepsServiceImpl implements AepsService {
                     .transactionTimestamp(dtoResp.getTransactionTimestamp())
                     .transactionAmount(dtoResp.getTransactionAmount())
                     .provider("FINGPAY")
+                    .otpRequired(!dtoResp.isOnusBypass())
+                    .onus(dtoResp.isOnusBypass())
+                    .responseCode(dtoResp.getResponseCode())
                     .build();
 
         } catch (Exception e) {

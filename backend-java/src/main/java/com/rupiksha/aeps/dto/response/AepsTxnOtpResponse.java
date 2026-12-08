@@ -18,4 +18,8 @@ public class AepsTxnOtpResponse {
     private String transactionTimestamp;
     private Double transactionAmount;
     private String provider;
+    @Builder.Default
+    private boolean otpRequired = true;
+    private boolean onus;
+    private String responseCode;
 }
