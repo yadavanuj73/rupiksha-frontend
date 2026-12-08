@@ -3,14 +3,14 @@ import { useRD } from '../hooks/useRD';
 import { RD_STATES } from '../services/rd/constants';
 import { Fingerprint } from 'lucide-react';
 
-export default function CaptureButton({ onCaptureSuccess, onCaptureError, customPidOptions = null }) {
+export default function CaptureButton({ onCaptureSuccess, onCaptureError, customPidOptions = null, disabled = false }) {
     const { captureState, capture, device } = useRD();
     
     const isScanning = captureState === RD_STATES.DISCOVERING || 
                        captureState === RD_STATES.CAPTURING || 
                        captureState === RD_STATES.VALIDATING;
                        
-    const isDisabled = isScanning || !device;
+    const isDisabled = disabled || isScanning || !device;
 
     const handleCapture = async () => {
         try {

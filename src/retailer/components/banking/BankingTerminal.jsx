@@ -673,6 +673,7 @@ export default function BankingTerminal({ provider, status, setStatus }) {
 
     // Submit Final Transaction (Step 2)
     const handleFinalSubmit = async (customResult = null) => {
+        if (loading) return;
         const activeResult = (customResult && customResult.pidXml) ? customResult : captureResult;
         setErrorMsg('');
         setSuccessMsg('');
@@ -798,6 +799,9 @@ export default function BankingTerminal({ provider, status, setStatus }) {
 
                 if (clearCapture) clearCapture();
                 else if (reset) reset();
+                if (requiresCwOtp) {
+                    setTxnOtpData({ otp: '', fpTransactionId: '', otpRequired: true });
+                }
 
                 if (respCode === 'FP069' || respMsg.toLowerCase().includes('2fa') || respMsg.toLowerCase().includes('daily auth')) {
                     if (setStatus) {
@@ -806,13 +810,19 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                     setShow2faModal(true);
                     setErrorMsg("Daily 2FA authentication is required. Please authenticate your biometric below.");
                 } else {
-                    setErrorMsg(respMsg || "Transaction declined by bank/gateway.");
+                    setErrorMsg(
+                        (respMsg || "Transaction declined by bank/gateway.") +
+                        (requiresCwOtp ? " Please go back and request a fresh Aadhaar OTP before retrying." : "")
+                    );
                 }
             }
         } catch (err) {
             console.error("AEPS Transaction execution failed", err);
             if (clearCapture) clearCapture();
             else if (reset) reset();
+            if (requiresCwOtp) {
+                setTxnOtpData({ otp: '', fpTransactionId: '', otpRequired: true });
+            }
             const errMsg = err.message || "";
             if (errMsg.toLowerCase().includes('2fa')) {
                 if (setStatus) {
@@ -1551,12 +1561,11 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                             </div>
                                         )}
 
-                                        {txnOtpData.otp && (
+                                        {txnOtpData.otp && txnOtpData.otpRequired !== false && (
                                             <div className="flex justify-between items-center py-1 border-t border-slate-200">
                                                 <span className="text-slate-700 font-bold text-[11px]">Aadhaar OTP:</span>
-                                                <span className="font-mono text-[10px] font-black bg-blue-100 text-blue-950 px-2 py-0.5 rounded border border-blue-300 flex items-center gap-1">
-                                                    <Check size={10} className="text-blue-700" />
-                                                    Verified (• • • • • •)
+                                                <span className="font-mono text-[10px] font-black bg-amber-50 text-amber-950 px-2 py-0.5 rounded border border-amber-300 flex items-center gap-1">
+                                                    Entered (Bank Validated)
                                                 </span>
                                             </div>
                                         )}
@@ -1603,7 +1612,8 @@ export default function BankingTerminal({ provider, status, setStatus }) {
                                     {/* Capture Controls */}
                                     <div className="space-y-2">
                                         <CaptureButton 
-                                            onCaptureSuccess={handleFinalSubmit} 
+                                            onCaptureSuccess={handleFinalSubmit}
+                                            disabled={loading}
                                             customPidOptions={
                                                 (isFingpay && activeTab === 'CASH_WITHDRAWAL' && parseFloat(formData.amount) > cwOtpThreshold && txnOtpData.otpRequired !== false && txnOtpData.otp) ? 
                                                 `<PidOptions ver='1.0'> <Opts fCount='1' fType='2' iCount='0' iType='0' indicatorforUID='0' pCount='0' pType='0' format='0' pidVer='2.0' env='P' timeout='15000' otp='${txnOtpData.otp}' wadh='' posh='UNKNOWN'/> <Demo></Demo> <CustOpts> <Param name='' value=''/> </CustOpts> </PidOptions>`
