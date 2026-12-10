@@ -470,11 +470,11 @@ export default function EmployeePortal({ initialEmployee = null }) {
               animate={{ opacity: 1 }}
               className="flex items-start justify-between w-full gap-2"
             >
-              <div className="flex-1 flex justify-center items-center py-1">
+              <div className="flex-1 flex justify-center items-center py-1 min-w-0">
                 <img
                   src={mainLogo}
                   alt="Rupiksha"
-                  className="h-16 w-auto object-contain max-w-[135px]"
+                  className="h-24 sm:h-28 lg:h-32 w-auto object-contain max-w-[155px]"
                 />
               </div>
               {isDesktop ? (

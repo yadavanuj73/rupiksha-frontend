@@ -102,7 +102,7 @@ const SuperDistributorSidebar = ({
                                 <img
                                     src={logo}
                                     alt="Rupiksha"
-                                    className="h-12 lg:h-16 w-auto object-contain max-w-[135px]"
+                                    className="h-24 sm:h-28 lg:h-32 w-auto object-contain max-w-[155px]"
                                 />
                             </div>
                             {isDesktop ? (

@@ -3039,10 +3039,10 @@ const Admin = () => {
                 }}
             >
                 {/* Logo area */}
-                <div className={`flex items-center shrink-0 py-6 sm:py-8 ${isExpanded ? 'justify-between px-5 sm:px-6' : 'justify-center'}`}>
-                    <div className="flex items-center gap-3">
+                <div className={`flex items-center shrink-0 ${isExpanded ? 'justify-between px-4 sm:px-5 py-4 sm:py-5 gap-2' : 'justify-center py-6 sm:py-8'}`}>
+                    <div className={isExpanded ? 'flex-1 flex justify-center items-center min-w-0' : 'flex items-center gap-3'}>
                         {isExpanded ? (
-                            <img src={mainLogo} alt="Rupiksha" className="h-8 object-contain rounded-lg" />
+                            <img src={mainLogo} alt="Rupiksha" className="h-24 sm:h-28 lg:h-32 w-auto max-w-[160px] object-contain rounded-lg" />
                         ) : (
                             <img src={mainLogo} alt="R" className="w-8 h-8 object-contain rounded-lg shadow-sm" />
                         )}
