@@ -5,6 +5,7 @@ import { useWallet } from '../../context/WalletContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import PgWalletBadge from '../../components/shared/PgWalletBadge';
 
 const Header = ({ onAddMoney, onProfileClick, onMenuClick }) => {
     const navigate = useNavigate();
@@ -150,6 +151,8 @@ const Header = ({ onAddMoney, onProfileClick, onMenuClick }) => {
                             </button>
                         </div>
                     </div>
+
+                    <PgWalletBadge compact onViewHistory={() => navigate('/transactions/pg-wallet')} />
 
                     <div className="relative shrink-0">
                         <button

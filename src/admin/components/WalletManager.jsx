@@ -5,7 +5,7 @@ import dataService from '../../services/dataService';
 import {
     Wallet, ArrowDownCircle, ArrowUpCircle, Clock, CheckCircle2,
     Lock, Unlock, Snowflake, RotateCcw, BookOpen, IndianRupee,
-    FileSpreadsheet, History, AlertTriangle
+    FileSpreadsheet, History, AlertTriangle, CreditCard
 } from 'lucide-react';
 
 import { Toast, fetchAPI, fmtINR, WalletTabSkeleton } from './wallet/walletShared';
@@ -22,6 +22,7 @@ import RupikshaLedgerTab from './wallet/RupikshaLedgerTab';
 import RupikshaCommissionLedgerTab from './wallet/RupikshaCommissionLedgerTab';
 import TDSReportTab from './wallet/TDSReportTab';
 import WalletHistoryTab from './wallet/WalletHistoryTab';
+import AdminPgWalletTab from './wallet/AdminPgWalletTab';
 
 export const WALLET_TABS = [
     { id: 'overview', sectionId: 'Wallet-Overview', label: 'Wallet Overview', icon: Wallet, color: '#6366f1' },
@@ -37,6 +38,7 @@ export const WALLET_TABS = [
     { id: 'commission-ledger', sectionId: 'Wallet-Commission-Ledger', label: 'Rupiksha Commission Ledger', icon: IndianRupee, color: '#ec4899' },
     { id: 'tds-report', sectionId: 'Wallet-TDS-Report', label: 'TDS REport', icon: FileSpreadsheet, color: '#14b8a6' },
     { id: 'history', sectionId: 'Wallet-History', label: 'Wallet History', icon: History, color: '#64748b' },
+    { id: 'pg-wallet', sectionId: 'Wallet-PG-Reconciliation', label: 'PG Wallet Ledger', icon: CreditCard, color: '#4f46e5' },
 ];
 
 const mapSectionToTabId = (section) => {
@@ -361,6 +363,9 @@ const WalletManager = ({ initialTab, activeSection, onNavigate }) => {
                                 <WalletHistoryTab
                                     onToast={setToast}
                                 />
+                            )}
+                            {activeTab === 'pg-wallet' && (
+                                <AdminPgWalletTab />
                             )}
                         </>
                     )}

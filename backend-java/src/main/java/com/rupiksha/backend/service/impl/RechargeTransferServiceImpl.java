@@ -34,6 +34,8 @@ public class RechargeTransferServiceImpl implements RechargeTransferService {
     private final WalletService walletService;
     private final KycAccessGuard kycAccessGuard;
     private final CommissionService commissionService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.rupiksha.backend.service.CompositeWalletService compositeWalletService;
 
     @Override
     @Transactional
@@ -63,9 +65,14 @@ public class RechargeTransferServiceImpl implements RechargeTransferService {
             );
         }
 
-        // 2. Read authoritative wallet balance and check for sufficient funds
-        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(request.userId());
-        BigDecimal available = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        // 2. Read authoritative wallet balance and check for sufficient funds (Main + PG Wallet)
+        BigDecimal available;
+        if (compositeWalletService != null) {
+            available = compositeWalletService.getCombinedAvailableBalance(UUID.fromString(request.userId()));
+        } else {
+            WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(request.userId());
+            available = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        }
         if (available.compareTo(request.amount()) < 0) {
             log.warn("Insufficient wallet balance for user: {}. Available: {}, Requested: {}",
                     request.userId(), available, request.amount());
@@ -124,17 +131,33 @@ public class RechargeTransferServiceImpl implements RechargeTransferService {
         BigDecimal openingBalance = BigDecimal.ZERO;
         BigDecimal closingBalance = BigDecimal.ZERO;
         try {
-            WalletDtos.WalletBalanceResponse debitRes = walletService.debitForService(
-                    user.getId(),
-                    request.amount(),
-                    "Recharge to " + request.mobile(),
-                    com.rupiksha.backend.domain.WalletTransactionContext.RECHARGE,
-                    "RECHARGE",
-                    "127.0.0.1",
-                    txn.getId().toString() // Use the transaction UUID as the wallet entry idempotency key
-            );
-            openingBalance = debitRes.balance().add(request.amount());
-            closingBalance = debitRes.balance();
+            BigDecimal debitClosingBalance;
+            if (compositeWalletService != null) {
+                var splitRes = compositeWalletService.debitEligibleService(
+                        user.getId(),
+                        request.amount(),
+                        "Recharge to " + request.mobile(),
+                        com.rupiksha.backend.domain.WalletTransactionContext.RECHARGE,
+                        "RECHARGE",
+                        txn.getId().toString(),
+                        "127.0.0.1",
+                        txn.getId().toString()
+                );
+                debitClosingBalance = splitRes.mainBalanceAfter();
+            } else {
+                WalletDtos.WalletBalanceResponse debitRes = walletService.debitForService(
+                        user.getId(),
+                        request.amount(),
+                        "Recharge to " + request.mobile(),
+                        com.rupiksha.backend.domain.WalletTransactionContext.RECHARGE,
+                        "RECHARGE",
+                        "127.0.0.1",
+                        txn.getId().toString() // Use the transaction UUID as the wallet entry idempotency key
+                );
+                debitClosingBalance = debitRes.balance();
+            }
+            openingBalance = debitClosingBalance.add(request.amount());
+            closingBalance = debitClosingBalance;
 
             recharge.setOpeningBalance(openingBalance);
             recharge.setClosingBalance(closingBalance);
@@ -183,16 +206,29 @@ public class RechargeTransferServiceImpl implements RechargeTransferService {
             log.error("Exception calling provider recharge for Ref: {}", txn.getId(), e);
             // Safe idempotent refund
             try {
-                walletService.refundForService(
-                        user.getId(),
-                        request.amount(),
-                        "Recharge provider error refund",
-                        txn.getId().toString(),
-                        com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
-                        "RECHARGE",
-                        "127.0.0.1",
-                        txn.getId().toString() + "-refund"
-                );
+                if (compositeWalletService != null) {
+                    compositeWalletService.refundEligibleService(
+                            user.getId(),
+                            request.amount(),
+                            "Recharge provider error refund",
+                            txn.getId().toString(),
+                            com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
+                            "RECHARGE",
+                            "127.0.0.1",
+                            txn.getId().toString() + "-refund"
+                    );
+                } else {
+                    walletService.refundForService(
+                            user.getId(),
+                            request.amount(),
+                            "Recharge provider error refund",
+                            txn.getId().toString(),
+                            com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
+                            "RECHARGE",
+                            "127.0.0.1",
+                            txn.getId().toString() + "-refund"
+                    );
+                }
             } catch (Exception re) {
                 log.error("CRITICAL: Failed to execute wallet refund after provider error. Ref: {}", txn.getId(), re);
             }
@@ -266,16 +302,29 @@ public class RechargeTransferServiceImpl implements RechargeTransferService {
 
             // Safe idempotent refund
             try {
-                walletService.refundForService(
-                        user.getId(),
-                        request.amount(),
-                        "Recharge failed refund",
-                        txn.getId().toString(),
-                        com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
-                        "RECHARGE",
-                        "127.0.0.1",
-                        txn.getId().toString() + "-refund" // Unique, idempotent key
-                );
+                if (compositeWalletService != null) {
+                    compositeWalletService.refundEligibleService(
+                            user.getId(),
+                            request.amount(),
+                            "Recharge failed refund",
+                            txn.getId().toString(),
+                            com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
+                            "RECHARGE",
+                            "127.0.0.1",
+                            txn.getId().toString() + "-refund" // Unique, idempotent key
+                    );
+                } else {
+                    walletService.refundForService(
+                            user.getId(),
+                            request.amount(),
+                            "Recharge failed refund",
+                            txn.getId().toString(),
+                            com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
+                            "RECHARGE",
+                            "127.0.0.1",
+                            txn.getId().toString() + "-refund" // Unique, idempotent key
+                    );
+                }
             } catch (Exception e) {
                 log.error("Failed to execute wallet refund for failed recharge. Ref: {}", txn.getId(), e);
             }

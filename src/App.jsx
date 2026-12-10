@@ -53,6 +53,7 @@ const CMS = lazy(() => import('./retailer/pages/CMS'));
 const AllServices = lazy(() => import('./retailer/pages/AllServices'));
 const Reports = lazy(() => import('./retailer/pages/Reports'));
 const BbpsHistory = lazy(() => import('./retailer/pages/BbpsHistory'));
+const PgWalletHistory = lazy(() => import('./retailer/pages/PgWalletHistory'));
 const UpiCashPoint = lazy(() => import('./retailer/pages/UpiCashPoint'));
 const UpiCashHistory = lazy(() => import('./retailer/pages/UpiCashHistory'));
 const RetailerCommission = lazy(() => import('./retailer/pages/Commission'));
@@ -297,6 +298,7 @@ function App() {
                 <Route path="/reports/audit-report" element={<AuditReport />} />
                 <Route path="/gst-invoice-report" element={<GSTInvoiceReport />} />
                 <Route path="/transactions/wallet" element={<Reports defaultReport="wallet" />} />
+                <Route path="/transactions/pg-wallet" element={<PgWalletHistory />} />
                 <Route path="/wallet" element={<Reports defaultReport="wallet" />} />
               </Route>
 

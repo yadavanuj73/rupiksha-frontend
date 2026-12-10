@@ -168,6 +168,12 @@ const RetailerLayout = () => {
             return;
         }
 
+        if (tab === 'pg_wallet') {
+            navigate('/transactions/pg-wallet');
+            setShowMobileSidebar(false);
+            return;
+        }
+
         if (tab === 'bbps' || tab === 'bbps_history') {
             navigate('/bbps-history');
             setShowMobileSidebar(false);

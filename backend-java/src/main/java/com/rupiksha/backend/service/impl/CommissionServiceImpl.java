@@ -37,6 +37,8 @@ public class CommissionServiceImpl implements CommissionService {
     private final CommissionTransactionRepository commissionTransactionRepository;
     private final UserRepository userRepository;
     private final WalletService walletService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.rupiksha.backend.service.CompositeWalletService compositeWalletService;
     private final BbpsCommissionConfigRepository bbpsCommissionConfigRepository;
     private final BbpsCommissionConfigAuditRepository bbpsCommissionConfigAuditRepository;
     private final BbpsTransactionRepository bbpsTransactionRepository;
@@ -756,15 +758,28 @@ public class CommissionServiceImpl implements CommissionService {
 
         if (priceToDebit.compareTo(BigDecimal.ZERO) > 0) {
             String idempotencyKey = "UPGRADE-" + retailerId + "-" + planId + "-" + System.currentTimeMillis();
-            walletService.debitForService(
-                    retailerId,
-                    priceToDebit,
-                    "Commission Plan Upgrade: " + targetPlan.getPlanName() + (hasActivePaidPlan ? " (Upgrade Difference)" : ""),
-                    WalletTransactionContext.PLAN_UPGRADE,
-                    "PLAN_UPGRADE",
-                    ipAddress != null ? ipAddress : "127.0.0.1",
-                    idempotencyKey
-            );
+            if (compositeWalletService != null) {
+                compositeWalletService.debitEligibleService(
+                        retailerId,
+                        priceToDebit,
+                        "Commission Plan Upgrade: " + targetPlan.getPlanName() + (hasActivePaidPlan ? " (Upgrade Difference)" : ""),
+                        WalletTransactionContext.PLAN_UPGRADE,
+                        "PLAN_UPGRADE",
+                        idempotencyKey,
+                        ipAddress != null ? ipAddress : "127.0.0.1",
+                        idempotencyKey
+                );
+            } else {
+                walletService.debitForService(
+                        retailerId,
+                        priceToDebit,
+                        "Commission Plan Upgrade: " + targetPlan.getPlanName() + (hasActivePaidPlan ? " (Upgrade Difference)" : ""),
+                        WalletTransactionContext.PLAN_UPGRADE,
+                        "PLAN_UPGRADE",
+                        ipAddress != null ? ipAddress : "127.0.0.1",
+                        idempotencyKey
+                );
+            }
         }
 
         retailer.setAepsCommissionPlan(targetPlan);

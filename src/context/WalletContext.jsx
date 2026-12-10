@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './AuthContext';
-import { walletService, userService } from '../services/apiService';
+import { walletService, userService, pgWalletService } from '../services/apiService';
 
 const WalletContext = createContext({
   wallet: null,
@@ -8,10 +8,16 @@ const WalletContext = createContext({
   lockedBalance: "0.00",
   availableBalance: "0.00",
   status: "ACTIVE",
+  pgBalance: "0.00",
+  pgAvailableBalance: "0.00",
+  pgStatus: "ACTIVE",
+  combinedAvailableBalance: "0.00",
+  isPgLoading: true,
   isWalletLoading: true,
   isRefreshing: false,
   walletError: null,
-  refreshWallet: async () => { }
+  refreshWallet: async () => { },
+  refreshPgWallet: async () => { }
 });
 
 /**
@@ -79,6 +85,11 @@ export function WalletProvider({ children }) {
   const [isWalletLoading, setIsWalletLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [walletError, setWalletError] = useState(null);
+  const [pgBalance, setPgBalance] = useState("0.00");
+  const [pgAvailableBalance, setPgAvailableBalance] = useState("0.00");
+  const [pgStatus, setPgStatus] = useState("ACTIVE");
+  const [combinedAvailableBalance, setCombinedAvailableBalance] = useState("0.00");
+  const [isPgLoading, setIsPgLoading] = useState(true);
 
   // Ref so event handlers always see the current user without stale closures
   const userRef = useRef(user);
@@ -205,12 +216,40 @@ export function WalletProvider({ children }) {
     return { success: true, balance: parseFloat(localBal ?? 0).toFixed(2) };
   }, [applyBalance]);
 
+  const fetchPgWallet = useCallback(async () => {
+    if (!userRef.current?.id) return null;
+    try {
+      const data = await pgWalletService.getMyBalance();
+      if (data && data.pgBalance !== undefined) {
+        const pgBal = parseFloat(String(data.pgBalance ?? 0));
+        const pgAvail = parseFloat(String(data.pgAvailableBalance ?? pgBal));
+        const combAvail = parseFloat(String(data.combinedAvailableBalance ?? pgAvail));
+        setPgBalance(isNaN(pgBal) ? "0.00" : pgBal.toFixed(2));
+        setPgAvailableBalance(isNaN(pgAvail) ? "0.00" : pgAvail.toFixed(2));
+        setPgStatus(data.pgStatus || "ACTIVE");
+        setCombinedAvailableBalance(isNaN(combAvail) ? "0.00" : combAvail.toFixed(2));
+      }
+      return data;
+    } catch (_) {
+      return null;
+    } finally {
+      setIsPgLoading(false);
+    }
+  }, []);
+
+  const refreshPgWallet = useCallback(async () => {
+    return await fetchPgWallet();
+  }, [fetchPgWallet]);
+
   const refreshWallet = useCallback(async () => {
     const uid = userRef.current?.id || userRef.current?.userId || userRef.current?.username;
     if (!uid) return { success: false, error: "No authenticated user" };
     setIsRefreshing(true);
     try {
-      const result = await fetchWallet(uid, true);
+      const [result] = await Promise.all([
+        fetchWallet(uid, true),
+        fetchPgWallet(),
+      ]);
       return result || { success: true };
     } catch (err) {
       setWalletError(err?.message || "Failed to refresh wallet balance");
@@ -218,20 +257,26 @@ export function WalletProvider({ children }) {
     } finally {
       setIsRefreshing(false);
     }
-  }, [fetchWallet]);
+  }, [fetchWallet, fetchPgWallet]);
 
   // Initial wallet load after auth
   useEffect(() => {
-    if (authLoading) { setIsWalletLoading(true); return; }
+    if (authLoading) { setIsWalletLoading(true); setIsPgLoading(true); return; }
     if (user?.id) {
       fetchWallet(user.id);
+      fetchPgWallet();
     } else {
       setWallet(null);
       applyBalance(0);
+      setPgBalance("0.00");
+      setPgAvailableBalance("0.00");
+      setPgStatus("ACTIVE");
+      setCombinedAvailableBalance("0.00");
       setIsWalletLoading(false);
+      setIsPgLoading(false);
       setWalletError(null);
     }
-  }, [user?.id, authLoading, fetchWallet, applyBalance]);
+  }, [user?.id, authLoading, fetchWallet, fetchPgWallet, applyBalance]);
 
   // ── REAL-TIME SSE SYNC ───────────────────────────────────────────────
   useEffect(() => {
@@ -317,8 +362,15 @@ export function WalletProvider({ children }) {
       if (u?.id) fetchWallet(u.id);
     };
     window.addEventListener('walletUpdated', handle);
-    return () => window.removeEventListener('walletUpdated', handle);
-  }, [fetchWallet]);
+    const handlePg = () => {
+      if (userRef.current?.id) fetchPgWallet();
+    };
+    window.addEventListener('pgWalletUpdated', handlePg);
+    return () => {
+      window.removeEventListener('walletUpdated', handle);
+      window.removeEventListener('pgWalletUpdated', handlePg);
+    };
+  }, [fetchWallet, fetchPgWallet]);
 
   const isUserFrozen = (u) => {
     if (!u) return false;
@@ -359,6 +411,7 @@ export function WalletProvider({ children }) {
     <WalletContext.Provider value={{
       wallet, balance, lockedBalance, availableBalance,
       status, isFrozen, isWalletLoading, isRefreshing, walletError, refreshWallet,
+      pgBalance, pgAvailableBalance, pgStatus, combinedAvailableBalance, isPgLoading, refreshPgWallet,
       triggerFrozenModal
     }}>
       {children}

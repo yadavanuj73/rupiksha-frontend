@@ -35,6 +35,24 @@ public class ProviderTxnController {
     private final WalletService walletService;
     private final VenusRechargeProvider venusRechargeProvider;
     private final CommissionService commissionService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.rupiksha.backend.service.CompositeWalletService compositeWalletService;
+
+    private void refundRecharge(UUID userId, java.math.BigDecimal amount, String narration, String txnId, String idempotencyKey) {
+        if (compositeWalletService != null) {
+            compositeWalletService.refundEligibleService(
+                    userId, amount, narration, txnId,
+                    com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
+                    "RECHARGE", "127.0.0.1", idempotencyKey
+            );
+        } else {
+            walletService.refundForService(
+                    userId, amount, narration, txnId,
+                    com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
+                    "RECHARGE", "127.0.0.1", idempotencyKey
+            );
+        }
+    }
 
     @GetMapping("/recharge/operators")
     public java.util.List<com.rupiksha.backend.config.AppProperties.VenusOperator> getOperators() {
@@ -134,14 +152,11 @@ public class ProviderTxnController {
 
                 // Safe idempotent refund
                 try {
-                    walletService.refundForService(
+                    refundRecharge(
                             recharge.getUser().getId(),
                             recharge.getAmount(),
                             "Recharge failed refund (callback)",
                             txn.getId().toString(),
-                            com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
-                            "RECHARGE",
-                            "127.0.0.1",
                             txn.getId().toString() + "-refund"
                     );
                     log.info("Refund processed for failed recharge callback Ref: {}", merTxnId);
@@ -226,14 +241,11 @@ public class ProviderTxnController {
 
                 // Safe idempotent refund
                 try {
-                    walletService.refundForService(
+                    refundRecharge(
                             recharge.getUser().getId(),
                             recharge.getAmount(),
                             "Recharge failed refund (reconcile)",
                             txn.getId().toString(),
-                            com.rupiksha.backend.domain.WalletTransactionContext.REVERSAL,
-                            "RECHARGE",
-                            "127.0.0.1",
                             txn.getId().toString() + "-refund"
                     );
                 } catch (Exception e) {

@@ -51,6 +51,55 @@ public class BbpsServiceImpl implements BbpsService {
     private final AgentCollectionBillerRegistry agentCollectionBillerRegistry;
     private final com.rupiksha.backend.service.CommissionService commissionService;
     private final ObjectMapper objectMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.rupiksha.backend.service.CompositeWalletService compositeWalletService;
+
+    private BigDecimal getAvailableSpendableBalance(UUID userId) {
+        if (compositeWalletService != null) {
+            return compositeWalletService.getCombinedAvailableBalance(userId);
+        }
+        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(userId.toString());
+        return balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+    }
+
+    private void debitSpendableWallet(
+            UUID userId,
+            BigDecimal amount,
+            String narration,
+            WalletTransactionContext context,
+            String serviceName,
+            String clientIp,
+            String debitRef) {
+        if (compositeWalletService != null) {
+            compositeWalletService.debitEligibleService(
+                    userId, amount, narration, context, serviceName, debitRef,
+                    clientIp != null ? clientIp : "127.0.0.1", debitRef);
+        } else {
+            walletService.debitForService(
+                    userId, amount, narration, context, serviceName,
+                    clientIp != null ? clientIp : "127.0.0.1", debitRef);
+        }
+    }
+
+    private void refundSpendableWallet(
+            UUID userId,
+            BigDecimal amount,
+            String narration,
+            String businessTxnRef,
+            WalletTransactionContext context,
+            String serviceName,
+            String clientIp,
+            String refundRef) {
+        if (compositeWalletService != null) {
+            compositeWalletService.refundEligibleService(
+                    userId, amount, narration, businessTxnRef, context, serviceName,
+                    clientIp != null ? clientIp : "127.0.0.1", refundRef);
+        } else {
+            walletService.refundForService(
+                    userId, amount, narration, businessTxnRef, context, serviceName,
+                    clientIp != null ? clientIp : "127.0.0.1", refundRef);
+        }
+    }
     private final Map<String, BillAvenueDtos.BillFetchResponse> fetchCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     @org.springframework.beans.factory.annotation.Value("${billavenue.biller.jio:BILAVJIO000001}")
@@ -287,8 +336,7 @@ public class BbpsServiceImpl implements BbpsService {
         }
 
         // 4. Authoritative backend wallet balance enforcement
-        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(userId.toString());
-        BigDecimal availableBalance = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        BigDecimal availableBalance = getAvailableSpendableBalance(userId);
         if (availableBalance.compareTo(request.getAmount()) < 0) {
             log.warn("Insufficient wallet balance for user {}. Required: {}, Available: {}",
                     userId, request.getAmount(), availableBalance);
@@ -329,7 +377,7 @@ public class BbpsServiceImpl implements BbpsService {
         // 7. Atomically debit wallet using ledger-safe service debit
         String debitRef = txn.getId().toString();
         try {
-            WalletDtos.WalletBalanceResponse debitRes = walletService.debitForService(
+            debitSpendableWallet(
                     userId,
                     request.getAmount(),
                     "BBPS Mobile Recharge - " + billerName + " (" + request.getMobileNumber() + ")",
@@ -573,7 +621,7 @@ public class BbpsServiceImpl implements BbpsService {
         // Idempotent refund via WalletService
         String refundRef = txn.getId().toString() + "-refund";
         try {
-            walletService.refundForService(
+            refundSpendableWallet(
                     userId,
                     amount,
                     "BBPS Recharge Failed Refund - " + bbpsTxn.getMerchantRefNo(),
@@ -902,8 +950,7 @@ public class BbpsServiceImpl implements BbpsService {
         }
 
         // 4. Authoritative backend wallet balance enforcement
-        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(userId.toString());
-        BigDecimal availableBalance = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        BigDecimal availableBalance = getAvailableSpendableBalance(userId);
         if (availableBalance.compareTo(totalPayable) < 0) {
             log.warn("Insufficient wallet balance for user {}. Required: {}, Available: {}",
                     userId, totalPayable, availableBalance);
@@ -1111,7 +1158,7 @@ public class BbpsServiceImpl implements BbpsService {
             String debitDesc = isPrepaidMeter
                     ? "BBPS Prepaid Meter Recharge - " + biller.getBillerName() + " (" + primaryConsumerNumber + ")"
                     : "BBPS Electricity Bill - " + biller.getBillerName() + " (" + primaryConsumerNumber + ")";
-            walletService.debitForService(
+            debitSpendableWallet(
                     userId,
                     totalPayable,
                     debitDesc,
@@ -1668,8 +1715,7 @@ public class BbpsServiceImpl implements BbpsService {
         }
 
         // 4. Authoritative backend wallet balance enforcement
-        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(userId.toString());
-        BigDecimal availableBalance = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        BigDecimal availableBalance = getAvailableSpendableBalance(userId);
         if (availableBalance.compareTo(totalPayable) < 0) {
             log.warn("Insufficient wallet balance for user {}. Required: {}, Available: {}",
                     userId, totalPayable, availableBalance);
@@ -1866,7 +1912,7 @@ public class BbpsServiceImpl implements BbpsService {
         String debitRef = txn.getId().toString();
         try {
             String debitDesc = "BBPS Loan Repayment - " + biller.getBillerName() + " (" + primaryLoanAccount + ")";
-            walletService.debitForService(
+            debitSpendableWallet(
                     userId,
                     totalPayable,
                     debitDesc,
@@ -2399,8 +2445,7 @@ public class BbpsServiceImpl implements BbpsService {
         }
 
         // 4. Authoritative backend wallet balance enforcement
-        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(userId.toString());
-        BigDecimal availableBalance = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        BigDecimal availableBalance = getAvailableSpendableBalance(userId);
         if (availableBalance.compareTo(totalPayable) < 0) {
             log.warn("Insufficient wallet balance for user {}. Required: {}, Available: {}",
                     userId, totalPayable, availableBalance);
@@ -2540,7 +2585,7 @@ public class BbpsServiceImpl implements BbpsService {
         String debitRef = txn.getId().toString();
         try {
             String debitDesc = "BBPS Credit Card Bill - " + biller.getBillerName() + " (" + displayCardIdentifier + ")";
-            walletService.debitForService(
+            debitSpendableWallet(
                     userId,
                     totalPayable,
                     debitDesc,
@@ -3514,8 +3559,7 @@ public class BbpsServiceImpl implements BbpsService {
         }
 
         // 4. Authoritative backend wallet balance enforcement
-        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(userId.toString());
-        BigDecimal availableBalance = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        BigDecimal availableBalance = getAvailableSpendableBalance(userId);
         if (availableBalance.compareTo(totalPayable) < 0) {
             log.warn("Insufficient wallet balance for user {}. Required: {}, Available: {}",
                     userId, totalPayable, availableBalance);
@@ -3646,7 +3690,7 @@ public class BbpsServiceImpl implements BbpsService {
         String debitRef = txn.getId().toString();
         try {
             String debitDesc = "BBPS FASTag Recharge - " + biller.getBillerName() + " (" + vrn + ")";
-            walletService.debitForService(
+            debitSpendableWallet(
                     userId,
                     totalPayable,
                     debitDesc,
@@ -4321,8 +4365,7 @@ public class BbpsServiceImpl implements BbpsService {
         }
 
         // 4. Authoritative backend wallet balance enforcement
-        WalletDtos.WalletBalanceResponse balanceResponse = walletService.getBalance(userId.toString());
-        BigDecimal availableBalance = balanceResponse.availableBalance() != null ? balanceResponse.availableBalance() : BigDecimal.ZERO;
+        BigDecimal availableBalance = getAvailableSpendableBalance(userId);
         if (availableBalance.compareTo(totalPayable) < 0) {
             log.warn("Insufficient wallet balance for user {}. Required: {}, Available: {}",
                     userId, totalPayable, availableBalance);
@@ -4455,7 +4498,7 @@ public class BbpsServiceImpl implements BbpsService {
         String debitRef = txn.getId().toString();
         try {
             String debitDesc = "BBPS Agent Collection - " + biller.getBillerName() + " (" + (agentCode != null ? agentCode : "") + ")";
-            walletService.debitForService(
+            debitSpendableWallet(
                     userId,
                     totalPayable,
                     debitDesc,

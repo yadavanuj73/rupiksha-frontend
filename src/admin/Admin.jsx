@@ -2909,6 +2909,7 @@ const Admin = () => {
         { id: 'Wallet-Commission-Ledger', label: 'Rupiksha Commission Ledger', icon: IndianRupee },
         { id: 'Wallet-TDS-Report', label: 'TDS REport', icon: FileSpreadsheet },
         { id: 'Wallet-History', label: 'Wallet History', icon: History },
+        { id: 'Wallet-PG-Reconciliation', label: 'PG Wallet Ledger', icon: CreditCard },
     ];
 
     const pendingFundRequestsCount = (() => {

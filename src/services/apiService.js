@@ -297,6 +297,45 @@ export const walletService = {
   },
 };
 
+// ─── PG WALLET (SECONDARY PAYMENT GATEWAY WALLET) ────────────────────────────
+export const pgWalletService = {
+  getMyBalance: () => apiFetch("/pg-wallet/my-balance"),
+  createAddMoneyOrder: (amount) =>
+    apiFetch("/pg-wallet/add-money/create-order", {
+      method: "POST",
+      body: JSON.stringify({ amount }),
+    }),
+  verifyAddMoneyPayment: (payload) =>
+    apiFetch("/pg-wallet/add-money/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  cancelAddMoneyOrder: (razorpayOrderId, reason = "Cancelled by user") =>
+    apiFetch("/pg-wallet/add-money/cancel", {
+      method: "POST",
+      body: JSON.stringify({ razorpayOrderId, reason }),
+    }),
+  getHistory: (params = {}) => {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        q.set(k, String(v));
+      }
+    });
+    return apiFetch(`/pg-wallet/history?${q.toString()}`);
+  },
+  getAdminWallets: () => apiFetch("/pg-wallet/admin/wallets"),
+  getAdminHistory: (params = {}) => {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        q.set(k, String(v));
+      }
+    });
+    return apiFetch(`/pg-wallet/admin/history?${q.toString()}`);
+  },
+};
+
 // ─── WALLET TRANSFER ──────────────────────────────────────────────────────────
 export const walletTransferService = {
   searchRecipient: (mobile) =>

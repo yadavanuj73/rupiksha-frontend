@@ -5,6 +5,7 @@ import { sharedDataService } from '../../services/sharedDataService';
 import { dataService } from '../../services/dataService';
 import { useAuth } from '../../context/AuthContext';
 import { useWallet } from '../../context/WalletContext';
+import PgWalletBadge from '../../components/shared/PgWalletBadge';
 
 const DistributorTopBar = ({ onMenuClick }) => {
     const navigate = useNavigate();
@@ -205,6 +206,8 @@ const DistributorTopBar = ({ onMenuClick }) => {
                         </button>
                     </div>
                 </div>
+
+                <PgWalletBadge compact />
 
                 {/* Notifications */}
                 <div className="relative" ref={notifRef}>

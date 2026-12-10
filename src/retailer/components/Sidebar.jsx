@@ -170,6 +170,7 @@ const Sidebar = ({ activeTab, setActiveTab, showMobileSidebar, onCloseMobile, is
                 { id: 'payout_hub', label: 'Payout Hub' },
                 { id: 'upi_cash_history', label: 'UPI Cash Point' },
                 { id: 'wallet', label: 'Wallet' },
+                { id: 'pg_wallet', label: 'PG Wallet Transaction History' },
                 { id: 'wallet_to_wallet', label: 'Wallet to Wallet' },
                 { id: 'mobile_dth_recharge', label: 'Mobile & DTH Recharge' },
                 { id: 'micro_atm_transactions', label: 'Micro ATM Transactions' },
