@@ -4,11 +4,13 @@ import com.rupiksha.backend.api.dto.KycDtos;
 import com.rupiksha.backend.api.dto.ServiceToggleRequest;
 import com.rupiksha.backend.api.dto.UserServiceDTO;
 import com.rupiksha.backend.domain.KycStatus;
+import com.rupiksha.backend.domain.PgWallet;
 import com.rupiksha.backend.domain.Role;
 import com.rupiksha.backend.domain.RoleName;
 import com.rupiksha.backend.domain.User;
 import com.rupiksha.backend.domain.UserStatus;
 import com.rupiksha.backend.domain.Wallet;
+import com.rupiksha.backend.repository.PgWalletRepository;
 import com.rupiksha.backend.repository.RoleRepository;
 import com.rupiksha.backend.repository.UserRepository;
 import com.rupiksha.backend.repository.WalletRepository;
@@ -60,6 +62,7 @@ public class AdminController {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final WalletRepository walletRepository;
+    private final PgWalletRepository pgWalletRepository;
     private final com.rupiksha.backend.repository.UserServiceRepository userServiceRepository;
     private final HierarchyService hierarchyService;
     private final MemberManagementService memberManagementService;
@@ -88,7 +91,6 @@ public class AdminController {
                 entityManager);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public AdminController(
             UserRepository userRepository,
             RoleRepository roleRepository,
@@ -99,11 +101,37 @@ public class AdminController {
             HierarchyService hierarchyService,
             MemberManagementService memberManagementService,
             jakarta.persistence.EntityManager entityManager) {
+        this(
+                userRepository,
+                roleRepository,
+                passwordEncoder,
+                jwtService,
+                walletRepository,
+                null,
+                userServiceRepository,
+                hierarchyService,
+                memberManagementService,
+                entityManager);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AdminController(
+            UserRepository userRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            WalletRepository walletRepository,
+            PgWalletRepository pgWalletRepository,
+            com.rupiksha.backend.repository.UserServiceRepository userServiceRepository,
+            HierarchyService hierarchyService,
+            MemberManagementService memberManagementService,
+            jakarta.persistence.EntityManager entityManager) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.walletRepository = walletRepository;
+        this.pgWalletRepository = pgWalletRepository;
         this.userServiceRepository = userServiceRepository;
         this.hierarchyService = hierarchyService;
         this.memberManagementService = memberManagementService;
@@ -147,7 +175,7 @@ public class AdminController {
             users = userRepository.findAll();
         }
 
-        // Batch-load wallets for users in one query
+        // Batch-load wallets and PG wallets for users in one query each
         List<UUID> userIds = users.stream().map(User::getId).collect(Collectors.toList());
         Map<UUID, BigDecimal> walletMap = walletRepository.findByUserIdIn(userIds)
                 .stream()
@@ -157,9 +185,19 @@ public class AdminController {
                         w -> w.getBalance() != null ? w.getBalance() : BigDecimal.ZERO,
                         (a, b) -> a // keep first on duplicate (edge case)
                 ));
+        Map<UUID, BigDecimal> pgWalletMap = pgWalletRepository == null || userIds.isEmpty()
+                ? Collections.emptyMap()
+                : pgWalletRepository.findByUserIdIn(userIds)
+                        .stream()
+                        .filter(w -> w != null && w.getUser() != null && w.getUser().getId() != null)
+                        .collect(Collectors.toMap(
+                                w -> w.getUser().getId(),
+                                w -> w.getBalance() != null ? w.getBalance() : BigDecimal.ZERO,
+                                (a, b) -> a
+                        ));
 
         List<Map<String, Object>> dtos = users.stream()
-                .map(u -> toAdminDto(u, walletMap, false))
+                .map(u -> toAdminDto(u, walletMap, pgWalletMap, false))
                 .toList();
         return Map.of(
                 "success", true,
@@ -808,6 +846,14 @@ public class AdminController {
      * a direct single-user lookup when the map is empty (detail / approval views).
      */
     private Map<String, Object> toAdminDto(User u, Map<UUID, BigDecimal> walletMap, boolean includeDocuments) {
+        return toAdminDto(u, walletMap, null, includeDocuments);
+    }
+
+    private Map<String, Object> toAdminDto(
+            User u,
+            Map<UUID, BigDecimal> walletMap,
+            Map<UUID, BigDecimal> pgWalletMap,
+            boolean includeDocuments) {
         String primaryRole = u.getRoles().stream()
                 .map(r -> r.getName().name())
                 .findFirst()
@@ -944,6 +990,19 @@ public class AdminController {
         }
         dto.put("walletBalance", balance); // canonical field read by Members table
         dto.put("wallet", Map.of("balance", balance)); // legacy compat
+
+        // ─── Authoritative PG wallet balance ───────────────────────────────────
+        BigDecimal pgBalance;
+        if (pgWalletMap != null) {
+            pgBalance = pgWalletMap.getOrDefault(u.getId(), BigDecimal.ZERO);
+        } else if (pgWalletRepository != null) {
+            pgBalance = pgWalletRepository.findByUserId(u.getId())
+                    .map(PgWallet::getBalance)
+                    .orElse(BigDecimal.ZERO);
+        } else {
+            pgBalance = BigDecimal.ZERO;
+        }
+        dto.put("pgWalletBalance", pgBalance);
         return dto;
     }
 

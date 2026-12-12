@@ -41,6 +41,7 @@ public class MemberDetailResponse {
     private Instant kycApprovedAt;
     private Set<RoleName> roles;
     private BigDecimal walletBalance;
+    private BigDecimal pgWalletBalance;
     private List<UserServiceDTO> services;
     private Instant createdAt;
     private Instant updatedAt;

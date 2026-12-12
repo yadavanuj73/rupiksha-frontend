@@ -29,6 +29,9 @@ public class MemberManagementService {
     private final AdminWalletActionPinService adminWalletActionPinService;
     private final AdminWalletPinAuditLogRepository adminWalletPinAuditLogRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.rupiksha.backend.repository.PgWalletRepository pgWalletRepository;
+
     public Page<MemberDetailResponse> getAllMembers(Pageable pageable, String search) {
         return getAllMembers(pageable, search, null);
     }
@@ -54,7 +57,7 @@ public class MemberManagementService {
             }
         }
 
-        // Batch-load wallets for all users on this page in ONE query (eliminates N+1).
+        // Batch-load wallets & PG wallets for all users on this page in ONE query each (eliminates N+1).
         List<UUID> userIds = users.stream().map(User::getId).collect(Collectors.toList());
         Map<UUID, BigDecimal> walletBalanceMap = walletRepository.findByUserIdIn(userIds)
                 .stream()
@@ -63,8 +66,18 @@ public class MemberManagementService {
                         Wallet::getBalance,
                         (a, b) -> a  // keep first on duplicate
                 ));
+        Map<UUID, BigDecimal> pgWalletBalanceMap = pgWalletRepository == null || userIds.isEmpty()
+                ? Collections.emptyMap()
+                : pgWalletRepository.findByUserIdIn(userIds)
+                        .stream()
+                        .filter(w -> w != null && w.getUser() != null && w.getUser().getId() != null)
+                        .collect(Collectors.toMap(
+                                w -> w.getUser().getId(),
+                                w -> w.getBalance() != null ? w.getBalance() : BigDecimal.ZERO,
+                                (a, b) -> a
+                        ));
 
-        return users.map(user -> mapToMemberDetail(user, walletBalanceMap, false));
+        return users.map(user -> mapToMemberDetail(user, walletBalanceMap, pgWalletBalanceMap, false));
     }
 
     public MemberDetailResponse getMemberDetail(UUID userId, boolean includePassword) {
@@ -360,6 +373,14 @@ public class MemberManagementService {
      * wallet lookup — one query is acceptable for a single-user detail view.
      */
     private MemberDetailResponse mapToMemberDetail(User user, Map<UUID, BigDecimal> walletBalanceMap, boolean includePassword) {
+        return mapToMemberDetail(user, walletBalanceMap, null, includePassword);
+    }
+
+    private MemberDetailResponse mapToMemberDetail(
+            User user,
+            Map<UUID, BigDecimal> walletBalanceMap,
+            Map<UUID, BigDecimal> pgWalletBalanceMap,
+            boolean includePassword) {
         BigDecimal balance;
         if (walletBalanceMap.containsKey(user.getId())) {
             balance = walletBalanceMap.get(user.getId());
@@ -368,6 +389,16 @@ public class MemberManagementService {
             balance = walletRepository.findByUserId(user.getId())
                     .map(Wallet::getBalance)
                     .orElse(BigDecimal.ZERO);
+        }
+        BigDecimal pgBalance;
+        if (pgWalletBalanceMap != null) {
+            pgBalance = pgWalletBalanceMap.getOrDefault(user.getId(), BigDecimal.ZERO);
+        } else if (pgWalletRepository != null) {
+            pgBalance = pgWalletRepository.findByUserId(user.getId())
+                    .map(PgWallet::getBalance)
+                    .orElse(BigDecimal.ZERO);
+        } else {
+            pgBalance = BigDecimal.ZERO;
         }
         
         // Get last AEPS transaction
@@ -422,6 +453,7 @@ public class MemberManagementService {
                 .kycApprovedAt(user.getKycApprovedAt())
                 .roles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()))
                 .walletBalance(balance)
+                .pgWalletBalance(pgBalance)
                 .services(services)
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())

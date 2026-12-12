@@ -312,6 +312,7 @@ const EnhancedMembersTable = ({ initialRoleFilter = 'ALL' }) => {
                     role: primaryRole,
                     status: String(u.status || 'APPROVED').toUpperCase(),
                     walletBalance: parseFloat(String(u.walletBalance ?? u.balance ?? u.wallet?.balance ?? 0).replace(/,/g, '')) || 0,
+                    pgWalletBalance: parseFloat(String(u.pgWalletBalance ?? u.pg_wallet_balance ?? u.pgWallet?.balance ?? 0).replace(/,/g, '')) || 0,
                     lastAepsTxnDate: resolvedAepsDate,
                     createdAt: u.createdAt || u.created_at || new Date().toISOString()
                 };
@@ -691,6 +692,7 @@ const EnhancedMembersTable = ({ initialRoleFilter = 'ALL' }) => {
                                 <th className="px-2 py-3 text-left   border-r border-slate-200">Email</th>
                                 <th className="px-2 py-3 text-center border-r border-slate-200">Role</th>
                                 <th className="px-2 py-3 text-right  border-r border-slate-200">Wallet</th>
+                                <th className="px-2 py-3 text-right  border-r border-slate-200 whitespace-nowrap">PG Wallet</th>
                                 <th className="px-2 py-3 text-center border-r border-slate-200">Last AEPS</th>
                                 <th className="px-2 py-3 text-center border-r border-slate-200">Joined</th>
                                 <th className="px-2 py-3 text-center">Actions</th>
@@ -700,14 +702,14 @@ const EnhancedMembersTable = ({ initialRoleFilter = 'ALL' }) => {
                         <tbody className="divide-y divide-slate-100">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={12} className="py-14 text-center">
+                                    <td colSpan={13} className="py-14 text-center">
                                         <Loader2 className="animate-spin mx-auto text-indigo-400" size={28} />
                                         <p className="text-sm text-slate-400 mt-2">Loading members…</p>
                                     </td>
                                 </tr>
                             ) : pagedMembers.length === 0 ? (
                                 <tr>
-                                    <td colSpan={12} className="py-14 text-center">
+                                    <td colSpan={13} className="py-14 text-center">
                                         <User size={28} className="text-slate-200 mx-auto" />
                                         <p className="text-sm text-slate-400 mt-2 font-semibold">No members found</p>
                                     </td>
@@ -779,8 +781,13 @@ const EnhancedMembersTable = ({ initialRoleFilter = 'ALL' }) => {
                                         </td>
 
                                         {/* Wallet */}
-                                        <td className="px-2 py-3 border-r border-slate-100 text-right text-[12px] font-black text-slate-900">
+                                        <td className="px-2 py-3 border-r border-slate-100 text-right text-[12px] font-black text-slate-900 whitespace-nowrap">
                                             {fmtWallet(member.walletBalance)}
+                                        </td>
+
+                                        {/* PG Wallet */}
+                                        <td className="px-2 py-3 border-r border-slate-100 text-right text-[12px] font-black text-sky-700 whitespace-nowrap">
+                                            {fmtWallet(member.pgWalletBalance)}
                                         </td>
 
                                         {/* Last AEPS */}
@@ -878,6 +885,7 @@ const EnhancedMembersTable = ({ initialRoleFilter = 'ALL' }) => {
                             <div className="p-4 grid grid-cols-2 gap-x-4 gap-y-3 text-left">
                                 <Field label="Mobile"   value={member.mobile  || '—'} />
                                 <Field label="Wallet"   value={fmtWallet(member.walletBalance)} bold />
+                                <Field label="PG Wallet" value={fmtWallet(member.pgWalletBalance)} bold className="text-sky-700" />
                                 <Field label="Role"     value={<RolePill roles={member.roles || []} />} />
                                 <Field label="Last AEPS" value={member.lastAepsTxnDate ? fmtDateOnly(member.lastAepsTxnDate) : 'Never'}
                                     className={member.lastAepsTxnDate ? 'text-emerald-600' : 'text-slate-300'} />
@@ -1058,9 +1066,10 @@ const EnhancedMembersTable = ({ initialRoleFilter = 'ALL' }) => {
                                 </div>
                                 <div className="border-t border-slate-100 pt-4">
                                     <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">Wallet & Stats</h3>
-                                    <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-3">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                         {[
-                                            { label: 'Balance',   val: `₹${selectedMember.walletBalance?.toLocaleString('en-IN') || '0'}` },
+                                            { label: 'Wallet',    val: fmtWallet(selectedMember.walletBalance) },
+                                            { label: 'PG Wallet', val: fmtWallet(selectedMember.pgWalletBalance) },
                                             { label: 'AEPS Txns', val: selectedMember.totalAepsTxnCount || 0 },
                                             { label: 'Last AEPS', val: selectedMember.lastAepsTxnDate ? `${fmtDateOnly(selectedMember.lastAepsTxnDate)} ${fmtTime(selectedMember.lastAepsTxnDate)}` : 'Never' },
                                         ].map(({ label, val }) => (

@@ -50,7 +50,7 @@ const TXN_STATUS_COLOR = { SUCCESS: '#16a34a', PENDING: '#d97706', FAILED: '#ef4
 // ─── Empty state for dashboard data ──────────────────────────────────────────
 const emptyData = () => ({
     serverTime: null,
-    charges: 0, commission: 0, wallet: 0,
+    charges: 0, commission: 0, wallet: 0, pgWallet: 0,
     users: { total: 0, active: 0, pending: 0, inactive: 0 },
     kyc: { done: 0, notDone: 0, pending: 0 },
 
@@ -336,6 +336,7 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
                 },
                 kyc: resolvedKyc,
                 wallet: Math.max(json.wallet || 0, localWallet),
+                pgWallet: Number(json.pgWallet ?? 0),
                 walletStats: {
                     ...json.walletStats,
                     total: Math.max(json.walletStats?.total || 0, localWallet),
@@ -532,6 +533,7 @@ const LiveDashboard = ({ data: parentData, distributors: parentDists, SuperDistr
                         { label: 'Charges', value: `₹${fmtCur(liveData.charges)}`, color: '#ea580c', bg: '#fff7ed' },
                         { label: 'Commission', value: `₹${fmtCur(liveData.commission)}`, color: '#059669', bg: '#f0fdf4' },
                         { label: 'Wallet Float', value: `₹${fmtCur(liveData.wallet)}`, color: '#4f46e5', bg: '#eef2ff' },
+                        { label: 'PG Wallet', value: `₹${fmtCur(liveData.pgWallet)}`, color: '#0284c7', bg: '#f0f9ff' },
                     ].map(({ label, value, color, bg }) => (
                         <div key={label} style={{
                             background: bg, border: `1px solid ${color}30`,

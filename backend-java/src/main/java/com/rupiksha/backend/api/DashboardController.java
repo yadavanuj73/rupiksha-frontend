@@ -7,6 +7,7 @@ import com.rupiksha.backend.domain.User;
 import com.rupiksha.backend.domain.UserStatus;
 import com.rupiksha.backend.repository.BbpsTransactionRepository;
 import com.rupiksha.backend.repository.CommissionTransactionRepository;
+import com.rupiksha.backend.repository.PgWalletRepository;
 import com.rupiksha.backend.repository.TxnRepository;
 import com.rupiksha.backend.repository.UserRepository;
 import com.rupiksha.backend.repository.WalletRepository;
@@ -43,6 +44,7 @@ public class DashboardController {
     private final PayoutTransactionRepository payoutTransactionRepository;
     private final UserRepository userRepository;
     private final WalletRepository walletRepository;
+    private final PgWalletRepository pgWalletRepository;
     private final BbpsTransactionRepository bbpsTransactionRepository;
     private final CommissionTransactionRepository commissionTransactionRepository;
     private final TxnRepository txnRepository;
@@ -209,16 +211,24 @@ public class DashboardController {
                 "pending", kycPending
         );
 
-        // 4. Wallet Total Float
+        // 4. Wallet Total Float & PG Wallet Total
         BigDecimal totalFloat;
+        BigDecimal totalPgWallet;
         if (inScopeUserIds != null) {
             totalFloat = walletRepository.findByUserIdIn(new ArrayList<>(inScopeUserIds)).stream()
                     .map(w -> w.getBalance() != null ? w.getBalance() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+            totalPgWallet = inScopeUserIds.isEmpty()
+                    ? BigDecimal.ZERO
+                    : pgWalletRepository.sumBalancesForUsers(inScopeUserIds);
         } else {
             totalFloat = walletRepository.findAll().stream()
                     .map(w -> w.getBalance() != null ? w.getBalance() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+            totalPgWallet = pgWalletRepository.sumAllBalances();
+        }
+        if (totalPgWallet == null) {
+            totalPgWallet = BigDecimal.ZERO;
         }
 
         // 5. Recent Activity Feed (Include real BBPS transactions)
@@ -252,6 +262,7 @@ public class DashboardController {
         response.put("charges", 0.0);
         response.put("commission", todayBbpsComm.doubleValue());
         response.put("wallet", totalFloat.doubleValue());
+        response.put("pgWallet", totalPgWallet.doubleValue());
         response.put("users", usersMap);
         response.put("kyc", kycMap);
         response.put("walletStats", Map.of("total", totalFloat.doubleValue(), "fundRequest", 0, "locked", 0));
