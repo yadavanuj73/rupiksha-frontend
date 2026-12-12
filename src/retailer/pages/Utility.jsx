@@ -558,7 +558,7 @@ function MobileTab({ location }) {
                                 >
                                     <div className="flex items-center gap-1.5 mb-0.5">
                                         <CreditCard size={14} className={paymentMethod === 'gateway' ? 'text-blue-800' : 'text-black'} />
-                                        <span className={`text-xs font-black ${paymentMethod === 'gateway' ? 'text-blue-950' : 'text-black'}`}>Gateway</span>
+                                        <span className={`text-xs font-black ${paymentMethod === 'gateway' ? 'text-blue-950' : 'text-black'}`}>Pg Wallet</span>
                                     </div>
                                     <p className="text-[9px] font-extrabold text-slate-800">UPI / Net Banking</p>
                                 </button>
